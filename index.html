@@ -1115,8 +1115,9 @@ function render(){
   const wx0=wr?wr.left-cr.left:1e9,wx1=wr?wr.right-cr.left:-1e9,wy0=wr?wr.top-cr.top:1e9,wy1=wr?wr.bottom-cr.top:-1e9;
   // over the page: a soft cream silhouette; over the window: a faint moonlit glow so she still reads against the sky
   const pIn=new Path2D(),pOut=new Path2D();
-  for(let i=0,n=cols*rows;i<n;i++)if(Zb[i]>=2){const x=(i%cols)*cw+cw/2,y=Math.floor(i/cols)*ch+ch/2,inW=x>wx0&&x<wx1&&y>wy0&&y<wy1,P=inW?pIn:pOut,rr=inW?ch*.7:ch*.9;P.moveTo(x+rr,y);P.arc(x,y,rr,0,Math.PI*2)}
-  g.fillStyle='rgba(251,246,236,.9)';g.fill(pOut);g.fillStyle='rgba(120,124,140,.55)';g.fill(pIn);winR=[wx0,wx1,wy0,wy1]}
+  for(let i=0,n=cols*rows;i<n;i++)if(Zb[i]>=2){const x=(i%cols)*cw+cw/2,y=Math.floor(i/cols)*ch+ch/2,inW=x>wx0&&x<wx1&&y>wy0&&y<wy1,P=inW?pIn:pOut,rr=ch*.95;P.moveTo(x+rr,y);P.arc(x,y,rr,0,Math.PI*2)}
+  g.fillStyle='rgba(251,246,236,.9)';g.fill(pOut);
+  g.save();g.shadowColor='rgba(255,244,220,.55)';g.shadowBlur=ch*2.2;g.fillStyle='rgba(251,246,236,.95)';g.fill(pIn);g.restore();winR=null}
  for(let i=0,n=cols*rows;i<n;i++){
   if(!Zb[i])continue;let chr=Chs[i];
   if(!chr){let j=Math.floor(Ib[i]*(RAMP.length-1));j=clamp(j,2,RAMP.length-1);chr=RAMP[j]}
