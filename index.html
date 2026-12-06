@@ -704,7 +704,7 @@ const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f
 function tch(dx,dy){let a=Math.atan2(dy,dx);a=((a%Math.PI)+Math.PI)%Math.PI;return a<Math.PI/8||a>7*Math.PI/8?'-':a<3*Math.PI/8?'\\':a<5*Math.PI/8?'|':'/'}
 const FUR=[70,74,86],FUR_D=[44,47,56],FUR_L=[108,111,123],GOLD=[230,182,44],DARK=[22,22,28],NOSE=[180,118,130],
  SISAL=[200,162,110],SISAL_D=[166,128,84],PLAT=[184,170,154],PLAT_D=[150,136,122],CUSH=[234,180,190],CUSH_D=[206,130,150],PINK=[224,112,138],BALL=[222,92,104],STR=[160,150,140],LASER=[232,40,60];
-let catEyes=null;const RAMP=' .:-=+*#%@';const LIGHT=[150,152,162],EAR_IN=[176,140,148],GOLD_D=[186,136,28],PUPIL=[18,16,22];const furCh=(q,nz)=>q>.9?':':q>.75?'*':nz<.5?'#':'%';
+let catEyes=null,scratchMarks=[];const RAMP=' .:-=+*#%@';const LIGHT=[150,152,162],EAR_IN=[176,140,148],GOLD_D=[186,136,28],PUPIL=[18,16,22];const furCh=(q,nz)=>q>.9?':':q>.75?'*':nz<.5?'#':'%';
 
 let W=0,H=0,dpr=1,fs,cw,ch,cols,rows,Zb,Ib,Cr,Cg,Cb,Chs,k=60,wide=false,L=null,SPOTS=[],visible=false,greeted=false,T=0;
 
@@ -782,9 +782,13 @@ function path(pl,x){
  steps.push({t:'walk',x});
  return steps;
 }
-const DUR={sit:[2.5,4],groom:[3,4.5],loaf:[4,7],sleep:[9,14],play:[4,6],scratch:[2.5,3.5],chase:[30,30],pounce:[1.2,1.2]};
+const DUR={sit:[2.5,4],groom:[3,4.5],loaf:[4,7],sleep:[9,14],play:[6,9],scratch:[3.5,5],chase:[30,30],pounce:[1.2,1.2]};
 function chooseNext(){
- let i;do{i=Math.floor(Math.random()*SPOTS.length)}while(i===cat.lastSpot&&SPOTS.length>1);
+ let i;
+ // she's a playful cat: often heads for the pom-pom or the scratching post
+ const fav=SPOTS.map((s,j)=>j).filter(j=>SPOTS[j].acts.includes('play')||SPOTS[j].acts.includes('scratch'));
+ if(fav.length&&Math.random()<.45){do{i=fav[Math.floor(Math.random()*fav.length)]}while(i===cat.lastSpot&&fav.length>1)}
+ else do{i=Math.floor(Math.random()*SPOTS.length)}while(i===cat.lastSpot&&SPOTS.length>1);
  cat.lastSpot=i;const s=SPOTS[i],a=s.acts[Math.floor(Math.random()*s.acts.length)];
  cat.run=false;
  cat.steps=path(s.pl,s.x).concat([{t:'face',f:s.face},{t:'act',name:a}]);
@@ -805,7 +809,7 @@ function update(dt){
  cat.look.x=lerp(cat.look.x,cat.lookT.x,Math.min(1,dt*8));cat.look.y=lerp(cat.look.y,cat.lookT.y,Math.min(1,dt*8));
  if(T>cat.blinkAt){cat.blinkStart=T;cat.blinkAt=T+(Math.random()<.2?.3:2+Math.random()*4)}
  // toy pendulum
- toy.w+=(-(900/L.toy.len)*Math.sin(toy.th)-1.1*toy.w)*dt;toy.th+=toy.w*dt;
+ toy.w+=(-(900/L.toy.len)*Math.sin(toy.th)-1.1*toy.w)*dt;toy.th+=toy.w*dt;if(Math.abs(toy.th)>1.1){toy.th=Math.sign(toy.th)*1.1;toy.w*=-.4}
  // ball
  const fl=L.plats[0];
  if(!ball.held){
@@ -841,7 +845,9 @@ function update(dt){
     if(s.name==='pounce'){cat.happyUntil=T+1.2;laser=null}}
    if(s.name==='play'){
     const b=toyBob();cat.f=Math.sign(b.x-cat.x)||cat.f;
-    if(T>cat.nextPaw){cat.paw=.35;cat.nextPaw=T+.7+Math.random()*.7;toy.w+=cat.f*(1.4+Math.random())}
+    if(T>cat.nextPaw){cat.paw=.32;cat.pawSide=!cat.pawSide;cat.nextPaw=T+.35+Math.random()*.55;toy.w+=(cat.pawSide?1:-1)*(1.8+Math.random()*1.6);
+     if(Math.random()<.22&&!cat.jump){const y=L.plats[cat.pl].y;cat.jump={x0:cat.x,y0:y,x1:cat.x,y1:y,t:0,d:.5,h:.32*k,to:cat.pl};cat.happyUntil=T+.8;toy.w+=(Math.random()<.5?-1:1)*3}
+     if(Math.random()<.12)say(['mrrp!','*bap*','*bap bap*'][Math.floor(Math.random()*3)],.9)}
    }
    if(s.name==='chase'){
     if(cat.pl!==0){cat.actEnd=T}
@@ -962,7 +968,8 @@ function drawCat(){
  let bx=cat.x,by=cat.pl>=0?L.plats[cat.pl].y:H;
  if(cat.jump){const j=cat.jump,u=clamp(j.t,0,1);bx=lerp(j.x0,j.x1,u);by=lerp(j.y0,j.y1,u)-j.h*4*u*(1-u)}
  const d=cat.f,a=cat.act,crouch=cat.steps[0]&&cat.steps[0].t==='crouch'&&!cat.focus;
- const side=cat.moving||cat.jump||crouch;
+ const scr=a==='scratch'&&!cat.moving&&!cat.jump;
+ const side=cat.moving||cat.jump||crouch||scr;
  const happy=cat.purr||T<cat.happyUntil;
  const closed=a==='sleep'||a==='groom'||a==='eat'||(a==='litter'&&T<cat.actEnd-2.2)||(T-cat.blinkStart<.15);
  const x0=bx-CS/2,y0=by-CS,cU=cw/CS,cV=ch/CS;
@@ -971,21 +978,25 @@ function drawCat(){
  if(side){
   // ---- side view: walking, running, jumping ----
   const bob=cat.moving?-Math.abs(Math.sin(cat.ph))*.02:0,cr=crouch?.06:0;
-  const hx=.74,hy=.47+bob+cr;
+  const hx=scr?.68:.74,hy=(scr?.27:.47)+bob+cr;
   const H2={hx,hy,rx:.23,ry:.20,side:true,happy,closed:T-cat.blinkStart<.15,ER:.05,px:.012,py:0,
    eyes:[{x:hx+.01,y:hy-.015,r:.04},{x:hx+.11,y:hy-.015,r:.046}],
    ears:[[{x:hx-.17,y:hy-.06},{x:hx-.14,y:hy-.31+ed},{x:hx-.02,y:hy-.15}],[{x:hx+.01,y:hy-.16},{x:hx+.11,y:hy-.33+ed+cat.tw[1]*.02},{x:hx+.18,y:hy-.06}]]};
   H2.inner=H2.ears.map(t=>shrinkO(...t,.5));
   H2.eyeCells=H2.eyes.map(e=>[Math.floor((x0+(d>0?e.x:1-e.x)*CS)/cw),Math.floor((y0+e.y*CS)/ch)]);
-  const BY=.70+bob+cr;
+  const BY=(scr?.58:.70)+bob+cr,bRot=scr?-.62:0,bc=Math.cos(bRot),bs=Math.sin(bRot);
   const legs=[];const ph=cat.ph;
   const leg=(lx,phase,near)=>{let fx=lx,fy=.97,lift=0;
    if(cat.jump){const up=cat.jump.t<.5;fx=lx+(lx>.5?.16:-.18);fy=up?.86:.92}
    else if(cat.moving){fx=lx+Math.sin(phase)*.07;lift=Math.max(0,Math.cos(phase))*.045}
    else if(crouch){fy=.97}
    legs.push({x0:lx,y0:BY+.06,x1:fx,y1:fy-lift,near})};
-  leg(.66,ph,1);leg(.60,ph+Math.PI,0);leg(.32,ph+Math.PI,1);leg(.26,ph,0);
-  const tail=[];for(let s=0;s<=1;s+=.05){const sw=Math.sin(T*3+s*2)*.04*s;tail.push([.18-.10*s+.07*s*s*s+sw,BY-.04-.34*s])}
+  if(scr){const sc=Math.sin(T*12),sc2=Math.sin(T*12+Math.PI);
+   legs.push({x0:.60,y0:.42,x1:.84,y1:.30+sc*.07,near:1},{x0:.56,y0:.46,x1:.82,y1:.36+sc2*.07,near:0},
+    {x0:.32,y0:.72,x1:.30,y1:.97,near:1},{x0:.27,y0:.72,x1:.25,y1:.97,near:0});
+   if(T>(cat.scrAt||0)){cat.scrAt=T+.12;scratchMarks.push({x:bx+d*.38*CS,y:by+(-.70+Math.random()*.25)*CS,life:0,c:Math.random()<.5?'/':'\\'})}
+  }else{leg(.66,ph,1);leg(.60,ph+Math.PI,0);leg(.32,ph+Math.PI,1);leg(.26,ph,0);}
+  const tail=[];for(let s=0;s<=1;s+=.05){const sw=Math.sin(T*(scr?6:3)+s*2)*.04*s;tail.push(scr?[.22-.16*s+sw,.80+.14*s]:[.18-.10*s+.07*s*s*s+sw,BY-.04-.34*s])}
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
    let u=((c+.5)*cw-x0)/CS,v=((r+.5)*ch-y0)/CS;if(d<0)u=1-u;
    const nz=hash(Math.round(u*30)*131+Math.round(v*30));
@@ -995,8 +1006,9 @@ function drawCat(){
    if(done)continue;
    for(const l of legs)if(l.near&&ellO(u,v,l.x1+.015,l.y1-.005,.04,.022)<=1){plot(c,r,.5,[150,152,162],':',4);done=true;break}
    if(done)continue;
-   const bq=ellO(u,v,.45,BY,.32,.165);
-   if(bq<=1){const light=ellO(u,v,.64,BY+.05,.09,.08)<1||v>BY+.07;const q=Math.sqrt(bq);
+   const ru=.45+(u-.45)*bc+(v-BY)*bs,rv=BY-(u-.45)*bs+(v-BY)*bc;
+   const bq=ellO(ru,rv,.45,BY,.32,.165);
+   if(bq<=1){const light=ellO(ru,rv,.64,BY+.05,.09,.08)<1||rv>BY+.07;const q=Math.sqrt(bq);
     plot(c,r,.85,light?LIGHT:mix(FUR_L,FUR_D,.3+.6*q),furCh(q,nz),3);continue}
    for(const l of legs)if(!l.near&&segDO(u,v,l.x0,l.y0,l.x1,l.y1)<.05){plot(c,r,.8,FUR_D,nz<.5?'#':'%',2);done=true;break}
    if(done)continue;
@@ -1024,7 +1036,7 @@ function drawCat(){
  let paws=sleep?[]:[{x:.42,y:.955},{x:.58,y:.955}];
  let raised=null;
  if(a==='groom')raised={x:hx+.09,y:hy+.15};
- if((a==='play'||(cat.focus&&cat.paw>0))&&cat.paw>0)raised={x:.68,y:.22};
+ if((a==='play'||(cat.focus&&cat.paw>0))&&cat.paw>0)raised={x:cat.pawSide?.68:.32,y:.2};
  if(a==='litter'&&T>cat.actEnd-2.2)raised={x:.5+.15*Math.sin(T*14),y:.93};
  if(raised)paws=paws.slice(0,1);
  const feet=(sleep||loaf)?[]:[{x:.29,y:.965},{x:.71,y:.965}];
@@ -1107,6 +1119,10 @@ function render(){
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
  g.globalAlpha=1;
+ // claw marks flicking off the post while she scratches
+ for(const m of scratchMarks){m.life+=1/60;g.globalAlpha=Math.max(0,1-m.life/.5);g.fillStyle='rgb(150,110,70)';g.font=`bold ${fs*1.4}px ui-monospace,Menlo,Consolas,monospace`;g.fillText(m.c,m.x,m.y)}
+ scratchMarks=scratchMarks.filter(m=>m.life<.5);g.globalAlpha=1;
+ if(cat.act==='scratch'&&Math.random()<.004)say('*scritch scritch*',1.2);
  // yarn ball, drawn at its exact position so it moves smoothly
  {const fsz=Math.max(12,k*.2),d=ball.vx>0?-1:1;g.textAlign='center';g.textBaseline='middle';
   g.font=`bold ${fsz*.75}px ui-monospace,Menlo,Consolas,monospace`;g.fillStyle='rgb(236,150,168)';
