@@ -882,7 +882,7 @@ function drawCat(){
  let bx=cat.x,by=L.plats[cat.pl].y,rot=0;
  if(cat.jump){const j=cat.jump,u=j.t;bx=lerp(j.x0,j.x1,u);by=lerp(j.y0,j.y1,u)-j.h*4*u*(1-u);
   const dy=(j.y1-j.y0)-j.h*4*(1-2*u),dx=(j.x1-j.x0)||1e-6;rot=clamp(Math.atan2(dy,Math.abs(dx)),-.6,.6)}
- const jx=cat.purr?(Math.random()-.5)*1.2:0;
+ const jx=0;
  const h=P.head,hx=h.x,hy=h.y;
  const ears=[[[hx+.01,hy-.10],[hx+.11,hy-.31],[hx+.17,hy-.05]],[[hx-.16,hy-.06],[hx-.10,hy-.30],[hx-.01,hy-.12]]];
  const eyes=[[hx+.09,hy-.01+(P.look||0)],[hx-.02,hy-.01+(P.look||0)]];
@@ -892,7 +892,7 @@ function drawCat(){
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
   let lx=((c+.5)*cw-bx-jx)/(f*k),ly=((r+.5)*ch-by)/k;
   if(rot){const ox=lx,oy=ly+.4;lx=ox*cr+oy*sr;ly=-ox*sr+oy*cr-.4}
-  const nz=hash(r*131+c);
+  const nz=hash(Math.round(lx*14)*131+Math.round(ly*14));
   if(inTri(lx,ly,ears[0])||inTri(lx,ly,ears[1])){plot(c,r,.9,FUR_D,'^',4);continue}
   if(inEll(lx,ly,h)<=1){const q=Math.sqrt(inEll(lx,ly,h));plot(c,r,.45+.35*q+(nz-.5)*.1,ly>hy+.06?FUR_L:mix(FUR,FUR_D,q*.6),null,4);continue}
   let lg=false;
@@ -906,9 +906,11 @@ function drawCat(){
   for(let i=0;i<P.tail.length-1;i++){const a=P.tail[i],b=P.tail[i+1];if(segD(lx,ly,[a[0],a[1],b[0],b[1]])<.05){plot(c,r,.9,FUR_D,i===P.tail.length-2?'@':'%',2);break}}
  }
  const toW=(lx,ly)=>{let ox=lx,oy=ly+.4;if(rot){const x2=ox*cr-oy*sr,y2=ox*sr+oy*cr;ox=x2;oy=y2}return [bx+jx+f*k*ox,by+k*(oy-.4)]};
+ eyeW=[];
  for(const e of eyes){const[wx,wy]=toW(e[0],e[1]);
-  if(P.eyes==='open'){plotP(wx,wy,1,GOLD,'o',6)}else if(P.eyes==='happy')plotP(wx,wy,1,DARK,'^',6);else plotP(wx,wy,1,DARK,'-',6)}
- {const[wx,wy]=toW(nose[0],nose[1]);plotP(wx,wy,1,NOSE,'v',6)}
+  for(let dx=-1;dx<=1;dx++)plotP(wx+dx*cw,wy,1,DARK,' ',6);
+  eyeW.push({x:wx,y:wy})}
+ {const[wx,wy]=toW(nose[0],nose[1]);plotP(wx,wy,1,DARK,' ',6);faceW={nose:{x:wx,y:wy},state:P.eyes,f}}
  return {x:bx,y:by};
 }
 
@@ -937,6 +939,21 @@ function drawRoom(){
  if(laser&&Math.floor(T*8)%2)plotP(laser.x,laser.y,1,LASER,'*',6);
 }
 
+let eyeW=[],faceW=null;
+function drawFace(){
+ // eyes and nose: same monospace font, placed smoothly on top of the fur
+ if(!faceW)return;const R=k*.05;
+ g.textAlign='center';g.textBaseline='middle';
+ for(const e of eyeW){
+  g.font=`bold ${R*2.1}px ui-monospace,Menlo,Consolas,monospace`;
+  if(faceW.state==='happy'){g.fillStyle='rgb(58,58,66)';g.fillText('^',e.x,e.y+R*.3);continue}
+  if(faceW.state==='closed'){g.fillStyle='rgb(58,58,66)';g.fillText('-',e.x,e.y);continue}
+  g.fillStyle='rgb(214,166,40)';g.fillText('O',e.x,e.y);
+  g.font=`bold ${R*1.55}px ui-monospace,Menlo,Consolas,monospace`;g.fillStyle='rgb(28,26,32)';g.fillText('\u2022',e.x+faceW.f*R*.15,e.y);
+ }
+ g.font=`bold ${R*1.7}px ui-monospace,Menlo,Consolas,monospace`;g.fillStyle='rgb(190,112,128)';g.fillText('v',faceW.nose.x,faceW.nose.y);
+ g.textAlign='left';g.textBaseline='top';
+}
 function render(){
  Zb.fill(0);Ib.fill(0);
  drawRoom();
@@ -948,9 +965,9 @@ function render(){
   g.globalAlpha=Math.min(1,.5+.6*Ib[i]);g.fillStyle=`rgb(${Cr[i]},${Cg[i]},${Cb[i]})`;
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
- g.globalAlpha=1;
+ g.globalAlpha=1;drawFace();
  g.font='bold 12px ui-monospace,Menlo,Consolas,monospace';
- for(const h of hearts){g.globalAlpha=1-h.life/1.6;g.fillStyle='rgb(224,112,138)';g.fillText('\u2665',h.x,h.y)}
+ for(const h of hearts){if(h.life<0)continue;g.globalAlpha=1-h.life/1.6;g.fillStyle='rgb(224,112,138)';g.fillText('\u2665',h.x,h.y)}
  for(const z of zs){g.globalAlpha=Math.min(1,2.2-z.life);g.fillStyle='rgb(130,136,160)';g.font=`bold ${z.big?14:10}px ui-monospace,Menlo,Consolas,monospace`;g.fillText('z',z.x,z.y)}
  g.globalAlpha=1;
  if(bubble&&T<bubble.until){
