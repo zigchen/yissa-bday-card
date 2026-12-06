@@ -906,11 +906,9 @@ function drawCat(){
   for(let i=0;i<P.tail.length-1;i++){const a=P.tail[i],b=P.tail[i+1];if(segD(lx,ly,[a[0],a[1],b[0],b[1]])<.05){plot(c,r,.9,FUR_D,i===P.tail.length-2?'@':'%',2);break}}
  }
  const toW=(lx,ly)=>{let ox=lx,oy=ly+.4;if(rot){const x2=ox*cr-oy*sr,y2=ox*sr+oy*cr;ox=x2;oy=y2}return [bx+jx+f*k*ox,by+k*(oy-.4)]};
- eyeW=[];
  for(const e of eyes){const[wx,wy]=toW(e[0],e[1]);
-  for(let dx=-1;dx<=1;dx++)plotP(wx+dx*cw,wy,1,DARK,' ',6);
-  eyeW.push({x:wx,y:wy})}
- {const[wx,wy]=toW(nose[0],nose[1]);plotP(wx,wy,1,DARK,' ',6);faceW={nose:{x:wx,y:wy},state:P.eyes,f}}
+  if(P.eyes==='open'){plotP(wx,wy,1,GOLD,'o',6)}else if(P.eyes==='happy')plotP(wx,wy,1,DARK,'^',6);else plotP(wx,wy,1,DARK,'-',6)}
+ {const[wx,wy]=toW(nose[0],nose[1]);plotP(wx,wy,1,NOSE,'v',6)}
  return {x:bx,y:by};
 }
 
@@ -965,7 +963,7 @@ function render(){
   g.globalAlpha=Math.min(1,.5+.6*Ib[i]);g.fillStyle=`rgb(${Cr[i]},${Cg[i]},${Cb[i]})`;
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
- g.globalAlpha=1;drawFace();
+ g.globalAlpha=1;
  g.font='bold 12px ui-monospace,Menlo,Consolas,monospace';
  for(const h of hearts){if(h.life<0)continue;g.globalAlpha=1-h.life/1.6;g.fillStyle='rgb(224,112,138)';g.fillText('\u2665',h.x,h.y)}
  for(const z of zs){g.globalAlpha=Math.min(1,2.2-z.life);g.fillStyle='rgb(130,136,160)';g.font=`bold ${z.big?14:10}px ui-monospace,Menlo,Consolas,monospace`;g.fillText('z',z.x,z.y)}
