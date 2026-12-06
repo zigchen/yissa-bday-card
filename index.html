@@ -785,9 +785,10 @@ function path(pl,x){
 const DUR={sit:[2.5,4],groom:[3,4.5],loaf:[4,7],sleep:[9,14],play:[4,6],scratch:[3.5,5],chase:[30,30],pounce:[1.2,1.2]};
 function chooseNext(){
  let i;
- // she likes her scratching post
- const fav=SPOTS.map((s,j)=>j).filter(j=>SPOTS[j].acts.includes('scratch'));
- if(fav.length&&Math.random()<.25){do{i=fav[Math.floor(Math.random()*fav.length)]}while(i===cat.lastSpot&&fav.length>1)}
+ // she likes her toys: pom-pom and scratching post, equally
+ const pick=Math.random()<.5?'play':'scratch';
+ const fav=SPOTS.map((s,j)=>j).filter(j=>SPOTS[j].acts.includes(pick));
+ if(fav.length&&Math.random()<.4){do{i=fav[Math.floor(Math.random()*fav.length)]}while(i===cat.lastSpot&&fav.length>1)}
  else do{i=Math.floor(Math.random()*SPOTS.length)}while(i===cat.lastSpot&&SPOTS.length>1);
  cat.lastSpot=i;const s=SPOTS[i],a=s.acts[Math.floor(Math.random()*s.acts.length)];
  cat.run=false;
@@ -1109,7 +1110,13 @@ function render(){
  drawRoom();
  const cp=drawCat();
  g.clearRect(0,0,W,H);g.textBaseline='top';g.font=`bold ${fs}px ui-monospace,Menlo,Consolas,monospace`;
- if(wide){g.fillStyle='rgba(251,246,236,.92)';for(let i=0,n=cols*rows;i<n;i++)if(Zb[i]>=2)g.fillRect((i%cols)*cw-.5,Math.floor(i/cols)*ch-.5,cw+1,ch+1)}
+ if(wide){
+  const wb=document.getElementById('winbox'),cr=cv.getBoundingClientRect(),wr=wb?wb.getBoundingClientRect():null;
+  const wx0=wr?wr.left-cr.left:1e9,wx1=wr?wr.right-cr.left:-1e9,wy0=wr?wr.top-cr.top:1e9,wy1=wr?wr.bottom-cr.top:-1e9;
+  // over the page: a soft cream silhouette; over the window: a faint moonlit glow so she still reads against the sky
+  const pIn=new Path2D(),pOut=new Path2D();
+  for(let i=0,n=cols*rows;i<n;i++)if(Zb[i]>=2){const x=(i%cols)*cw+cw/2,y=Math.floor(i/cols)*ch+ch/2,inW=x>wx0&&x<wx1&&y>wy0&&y<wy1,P=inW?pIn:pOut,rr=inW?ch*.7:ch*.9;P.moveTo(x+rr,y);P.arc(x,y,rr,0,Math.PI*2)}
+  g.fillStyle='rgba(251,246,236,.9)';g.fill(pOut);g.fillStyle='rgba(236,232,224,.2)';g.fill(pIn)}
  for(let i=0,n=cols*rows;i<n;i++){
   if(!Zb[i])continue;let chr=Chs[i];
   if(!chr){let j=Math.floor(Ib[i]*(RAMP.length-1));j=clamp(j,2,RAMP.length-1);chr=RAMP[j]}
@@ -1333,6 +1340,8 @@ try{new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(box)}catch(
 new ResizeObserver(size).observe(box);
 addEventListener('resize',size);
 size();requestAnimationFrame(loop);
+// let the cat area re-measure now that the window is in place (for the sill)
+setTimeout(()=>dispatchEvent(new Event('resize')),60);
 }
 </script>
 
