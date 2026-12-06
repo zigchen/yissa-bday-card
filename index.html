@@ -884,20 +884,6 @@ function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1e-6,t=c
 // head, shared by both views; returns true if the cell was drawn
 function headCell(c,r,u,v,H2,nz,cV){
  const {hx,hy,rx,ry,eyes,ER,ears,inner,happy,closed,px,py,side}=H2;
- for(const e of eyes){
-  const er=e.r||ER,dx=(u-e.x)/er;if(Math.abs(dx)>1)continue;
-  if(happy){const yv=e.y+.01-.022*(1-Math.abs(dx));if(Math.abs(v-yv)<cV*.6){plot(c,r,1,DARK,dx<0?'/':'\\',6);return true}return false}
-  if(closed){if(Math.abs(v-e.y)<cV*.55){plot(c,r,1,DARK,'-',6);return true}return false}
-  const dy=(v-e.y)/er;
-  if(dx*dx+dy*dy<=1){
-   const pp={x:e.x+px,y:e.y+py};
-   if(Math.hypot(u-(pp.x-er*.27),v-(pp.y-er*.27))<er*.19)plot(c,r,1,[255,255,250],'o',6);
-   else if(Math.hypot(u-pp.x,v-pp.y)<er*.7)plot(c,r,1,PUPIL,'@',6);
-   else{const q=Math.sqrt(dx*dx+dy*dy);plot(c,r,1,q>.8?GOLD_D:GOLD,q>.8?'%':'@',6)}
-   return true;
-  }
-  return false;
- }
  const nx=side?hx+.15:hx,ny=hy+(side?.05:.085);
  if(v>ny-.014&&v<ny+.016&&Math.abs(u-nx)<.026*(1-(v-(ny-.014))/.03)){plot(c,r,1,[146,110,118],'@',6);return true}
  const p={x:u,y:v};
@@ -926,6 +912,7 @@ function drawCat(){
    eyes:[{x:hx-.03,y:hy-.01,r:.042},{x:hx+.08,y:hy-.01,r:.05}],
    ears:[[{x:hx-.14,y:hy-.06},{x:hx-.12,y:hy-.27+ed},{x:hx-.01,y:hy-.13}],[{x:hx+.01,y:hy-.14},{x:hx+.10,y:hy-.29+ed+cat.tw[1]*.02},{x:hx+.15,y:hy-.05}]]};
   H2.inner=H2.ears.map(t=>shrink(...t,.5));
+  cat.eyesW={state:happy?'happy':(T-cat.blinkStart<.15?'closed':'open'),pts:H2.eyes.map(e=>({x:x0+(d>0?e.x:1-e.x)*CS,y:y0+e.y*CS,r:e.r*CS})),lx:d*.6,ly:0};
   const BY=.73+bob+cr;
   const legs=[];const ph=cat.ph;
   const leg=(lx,phase,near)=>{let fx=lx,fy=.97,lift=0;
@@ -967,6 +954,7 @@ function drawCat(){
  const H2={hx,hy,rx:.30,ry:.245,side:false,happy,closed,ER:.075,px:cat.look.x*.02,py:cat.look.y*.018,
   eyes:[{x:hx-.11,y:hy-.005},{x:hx+.11,y:hy-.005}],ears:[[LA,LB,LC],[RA,RB,RC]]};
  H2.inner=H2.ears.map(t=>shrink(...t,.55));
+ cat.eyesW={state:happy?'happy':(closed?'closed':'open'),lx:cat.look.x,ly:cat.look.y,pts:H2.eyes.map(e=>{const dx=e.x-.5,dy=e.y-.6;return {x:x0+(.5+dx*ct-dy*st)*CS,y:y0+(.6+dx*st+dy*ct)*CS,r:H2.ER*CS}})};
  const body=sleep?{x:.5,y:.86,rx:.36,ry:.14}:loaf?{x:.5,y:.82,rx:.33,ry:.17}:{x:.5,y:.75+bob*.5,rx:.26,ry:.21};
  let paws=sleep?[]:[{x:.42,y:.955},{x:.58,y:.955}];
  let raised=null;
@@ -1037,6 +1025,22 @@ function drawWorld(){
   plotP(f.x,f.y,1,PINK,'*',8);plotP(f.x-cw,f.y+ch,1,[120,170,220],'}',8);plotP(f.x+cw,f.y+ch,1,[240,190,80],'{',8);plotP(f.x,f.y+ch*2,1,PINK,'V',8)}
  if(toys.laser&&Math.floor(T*8)%2)plotP(toys.laser.x,fl.y-ch*1.2,1,[232,40,60],'*',8);
 }
+function drawEyes(){
+ const E=cat.eyesW;if(!E)return;
+ for(const p of E.pts){
+  const R=Math.max(3,p.r*1.05);
+  // soft fur-coloured patch so the eye sits cleanly in the face
+  g.fillStyle='rgb(140,144,156)';g.beginPath();g.ellipse(p.x,p.y,R*1.2,R*1.15,0,0,Math.PI*2);g.fill();
+  if(E.state==='happy'){g.strokeStyle='rgb(40,40,48)';g.lineWidth=Math.max(1.4,R*.32);g.lineCap='round';g.beginPath();g.arc(p.x,p.y+R*.45,R*.85,Math.PI*1.15,Math.PI*1.85);g.stroke();continue}
+  if(E.state==='closed'){g.strokeStyle='rgb(40,40,48)';g.lineWidth=Math.max(1.3,R*.28);g.lineCap='round';g.beginPath();g.arc(p.x,p.y-R*.35,R*.9,Math.PI*.2,Math.PI*.8);g.stroke();continue}
+  g.fillStyle='rgb(232,186,48)';g.beginPath();g.arc(p.x,p.y,R,0,Math.PI*2);g.fill();
+  g.strokeStyle='rgb(120,90,24)';g.lineWidth=Math.max(.8,R*.12);g.stroke();
+  const px=clamp(E.lx,-1,1)*R*.3,py=clamp(E.ly,-1,1)*R*.26;
+  g.fillStyle='rgb(20,18,24)';g.beginPath();g.ellipse(p.x+px,p.y+py,R*.62,R*.7,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(p.x+px-R*.26,p.y+py-R*.3,R*.22,0,Math.PI*2);g.fill();
+  g.beginPath();g.arc(p.x+px+R*.22,p.y+py+R*.22,R*.09,0,Math.PI*2);g.fill();
+ }
+}
 function render(){
  Zb.fill(0);Ib.fill(0);
  drawWorld();const cp=drawCat();
@@ -1049,7 +1053,7 @@ function render(){
   g.globalAlpha=Math.min(1,.5+.6*Ib[i]);g.fillStyle=`rgb(${Cr[i]},${Cg[i]},${Cb[i]})`;
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
- g.globalAlpha=1;g.font='bold 13px ui-monospace,Menlo,Consolas,monospace';
+ g.globalAlpha=1;drawEyes();g.font='bold 13px ui-monospace,Menlo,Consolas,monospace';
  for(const h of hearts){if(h.life<0)continue;g.globalAlpha=1-h.life/1.6;g.fillStyle='rgb(224,112,138)';g.fillText('\u2665',h.x,h.y)}
  for(const z of zs){g.globalAlpha=Math.min(1,2.2-z.life);g.fillStyle='rgb(120,128,156)';g.font=`bold ${z.big?15:11}px ui-monospace,Menlo,Consolas,monospace`;g.fillText('z',z.x,z.y)}
  g.globalAlpha=1;
