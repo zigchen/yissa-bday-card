@@ -939,6 +939,14 @@ function segDO(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1e-6,t=
 // head, shared by both views; returns true if the cell was drawn
 function headCellO(c,r,u,v,H2,nz,cV){
  const {hx,hy,rx,ry,eyes,ER,ears,inner,happy,closed,px,py,side}=H2;
+ if(H2.eyeCells)for(const [ec,er] of H2.eyeCells){
+  if(r===er&&c===ec){
+   if(happy)plot(c,r,1,[200,200,210],'^',7);
+   else if(closed)plot(c,r,1,[200,200,210],'-',7);
+   else plot(c,r,1,[236,188,52],side?'o':'O',7);
+   return true}
+  if(r===er&&Math.abs(c-ec)===1){if(happy||closed){plot(c,r,1,[200,200,210],happy?(c<ec?'/':'\\'):'-',7)}else plot(c,r,1,[190,140,30],c<ec?'(':')',7);return true}
+ }
  const nx=side?hx+.17:hx,ny=hy+(side?.05:.085);
  if(v>ny-.014&&v<ny+.016&&Math.abs(u-nx)<.026*(1-(v-(ny-.014))/.03)){plot(c,r,1,[146,110,118],'@',6);return true}
  const p={x:u,y:v};
@@ -968,7 +976,7 @@ function drawCat(){
    eyes:[{x:hx+.01,y:hy-.015,r:.04},{x:hx+.11,y:hy-.015,r:.046}],
    ears:[[{x:hx-.17,y:hy-.06},{x:hx-.14,y:hy-.31+ed},{x:hx-.02,y:hy-.15}],[{x:hx+.01,y:hy-.16},{x:hx+.11,y:hy-.33+ed+cat.tw[1]*.02},{x:hx+.18,y:hy-.06}]]};
   H2.inner=H2.ears.map(t=>shrinkO(...t,.5));
-  catEyes={state:happy?'happy':(T-cat.blinkStart<.15?'closed':'open'),lx:d*.7,ly:0,pts:H2.eyes.map(e=>({x:x0+(d>0?e.x:1-e.x)*CS,y:y0+e.y*CS,r:e.r*CS}))};
+  H2.eyeCells=H2.eyes.map(e=>[Math.floor((x0+(d>0?e.x:1-e.x)*CS)/cw),Math.floor((y0+e.y*CS)/ch)]);
   const BY=.70+bob+cr;
   const legs=[];const ph=cat.ph;
   const leg=(lx,phase,near)=>{let fx=lx,fy=.97,lift=0;
@@ -1011,7 +1019,7 @@ function drawCat(){
  const H2={hx,hy,rx:.30,ry:.245,side:false,happy,closed,ER:.075,px:cat.look.x*.02,py:cat.look.y*.018,
   eyes:[{x:hx-.11,y:hy-.005},{x:hx+.11,y:hy-.005}],ears:[[LA,LB,LC],[RA,RB,RC]]};
  H2.inner=H2.ears.map(t=>shrinkO(...t,.55));
- catEyes={state:happy?'happy':(closed?'closed':'open'),lx:cat.look.x,ly:cat.look.y,pts:H2.eyes.map(e=>{const dx=e.x-.5,dy=e.y-.6;return {x:x0+(.5+dx*ct-dy*st)*CS,y:y0+(.6+dx*st+dy*ct)*CS,r:H2.ER*CS}})};
+ H2.eyeCells=H2.eyes.map(e=>{const dx=e.x-.5,dy=e.y-.6;return [Math.floor((x0+(.5+dx*ct-dy*st)*CS)/cw),Math.floor((y0+(.6+dx*st+dy*ct)*CS)/ch)]});
  const body=sleep?{x:.5,y:.86,rx:.36,ry:.14}:loaf?{x:.5,y:.82,rx:.33,ry:.17}:{x:.5,y:.75+bob*.5,rx:.26,ry:.21};
  let paws=sleep?[]:[{x:.42,y:.955},{x:.58,y:.955}];
  let raised=null;
@@ -1099,17 +1107,6 @@ function render(){
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
  g.globalAlpha=1;
- // eyes: drawn at their exact spot so they stay round and steady
- if(catEyes){const E=catEyes;g.textAlign='center';g.textBaseline='middle';
-  for(const p of E.pts){const R=Math.max(3,p.r);
-   if(E.state==='happy'){g.strokeStyle='rgb(200,200,210)';g.lineWidth=Math.max(1.2,R*.3);g.lineCap='round';g.beginPath();g.arc(p.x,p.y+R*.4,R*.75,Math.PI*1.15,Math.PI*1.85);g.stroke();continue}
-   if(E.state==='closed'){g.strokeStyle='rgb(200,200,210)';g.lineWidth=Math.max(1.2,R*.28);g.lineCap='round';g.beginPath();g.moveTo(p.x-R*.75,p.y);g.quadraticCurveTo(p.x,p.y+R*.35,p.x+R*.75,p.y);g.stroke();continue}
-   g.fillStyle=`rgb(${FUR_D})`;g.beginPath();g.arc(p.x,p.y,R*1.08,0,Math.PI*2);g.fill();
-   g.fillStyle='rgb(228,180,44)';g.beginPath();g.arc(p.x,p.y,R*.92,0,Math.PI*2);g.fill();
-   const ox=Math.max(-1,Math.min(1,E.lx))*R*.22,oy=Math.max(-1,Math.min(1,E.ly))*R*.18;
-   g.fillStyle='rgb(18,16,22)';g.beginPath();g.ellipse(p.x+ox,p.y+oy,R*.5,R*.62,0,0,Math.PI*2);g.fill();
-   g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(p.x+ox-R*.22,p.y+oy-R*.26,R*.17,0,Math.PI*2);g.fill()}
-  g.textAlign='left';g.textBaseline='top'}
  // yarn ball, drawn at its exact position so it moves smoothly
  {const fsz=Math.max(12,k*.2),d=ball.vx>0?-1:1;g.textAlign='center';g.textBaseline='middle';
   g.font=`bold ${fsz*.75}px ui-monospace,Menlo,Consolas,monospace`;g.fillStyle='rgb(236,150,168)';
