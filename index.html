@@ -66,27 +66,11 @@ footer .again{font:12px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;back
  body{font-size:18px}
 }
 </style>
-<style>
-#plan{position:relative}
-#plan>*:not(#scene){position:relative;z-index:1}
-#scene{position:absolute;top:0;left:calc(50% - 50vw);width:100vw;height:100%;z-index:0;pointer-events:none}
-#scene canvas{display:block;width:100%;height:100%}
-#plan footer{margin-top:70px}
-.tl li{padding-bottom:150px}
-.cathint{text-align:center;font:12px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;margin:-30px 0 40px}
-@media(max-width:1099px){
- #plan{padding-left:84px;padding-right:34px}
- .tl li{display:block}
- .tl li::before,.tl .stop::before{display:none}
- .tl time{display:block;text-align:left;line-height:1.4;margin-bottom:2px}
-}
-</style>
 <section id="plan">
 <p class="vine" aria-hidden="true">~*~@~*~ ~ @}-,-'-- ~ ~*~@~*~</p>
 <h2>Your Birthday</h2>
 <p class="sub">a whole day, planned just for you</p>
 <p class="sample">sample plan &middot; real details coming soon</p>
-<p class="cathint">tap the cat &middot; tap anywhere to call her</p>
 <ol class="tl">
  <li><time>10:00 AM</time><div class="stop"><h3>Slow breakfast<span class="ico">c[_]</span></h3><p>Pastries and lattes somewhere cozy, no rushing.</p><p class="tip">Order anything you want.</p></div></li>
  <li><time>12:30 PM</time><div class="stop"><h3>Flower market stroll<span class="ico">@}-,-'--</span></h3><p>Wander the stalls and pick out a bouquet to take home.</p></div></li>
@@ -679,395 +663,233 @@ try{document.fonts.load('48px "Lonia"').then(()=>{fontOK=document.fonts.check('4
 requestAnimationFrame(frame);
 }
 </script>
-
-
-
-
+<style>
+#plan{padding-bottom:190px}
+#catwrap{--catw:172px;position:fixed;bottom:0;right:max(6px,calc((100vw - 760px)/2 - var(--catw) - 24px));width:var(--catw);height:var(--catw);z-index:5;transform:translateY(110%);transition:transform .55s cubic-bezier(.3,1.4,.5,1);-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media(min-width:900px){#catwrap{--catw:230px}}
+#catwrap.show{transform:translateY(0)}
+#catwrap.show.duck{transform:translateY(58%)}
+#cat{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+#bubble{position:absolute;left:50%;top:4px;transform:translate(-50%,-100%);font:12px ui-monospace,Menlo,Consolas,monospace;color:#5b3b3e;background:#fffdf8;border:1.5px solid #e2c3c6;border-radius:12px;padding:3px 10px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+#bubble.on{opacity:1}
+</style>
+<div id="catwrap">
+<div id="bubble"></div>
+<canvas id="cat" role="img" aria-label="ASCII grey cat. Tap or hold to pet."></canvas>
+</div>
 <script>
 {
-const plan=document.getElementById('plan');
-const scene=document.createElement('div');scene.id='scene';scene.setAttribute('aria-hidden','true');
-const cv=document.createElement('canvas');scene.appendChild(cv);plan.insertBefore(scene,plan.firstChild);
-const g=cv.getContext('2d');
+const wrap=document.getElementById('catwrap'),cc=document.getElementById('cat'),cx=cc.getContext('2d'),bub=document.getElementById('bubble'),plan=document.getElementById('plan');
 const hash=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
-const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,f)=>a+(b-a)*f;
+const lerp=(a,b,f)=>a+(b-a)*f;
 const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f|0];
-function tch(dx,dy){let a=Math.atan2(dy,dx);a=((a%Math.PI)+Math.PI)%Math.PI;return a<Math.PI/8||a>7*Math.PI/8?'-':a<3*Math.PI/8?'\\':a<5*Math.PI/8?'|':'/'}
-const FUR=[132,136,148],FUR_D=[96,100,112],FUR_L=[172,174,182],GOLD=[226,178,40],DARK=[58,58,66],NOSE=[180,118,130];
-const WOOD=[196,160,116],WOOD_D=[160,124,84],WOOD_L=[222,196,160],ROPE=[200,176,140],ROPE_D=[168,142,106],
- GLASS=[110,96,88],GLASS_IN=[150,138,128],TILE=[176,176,184],TILE_D=[140,140,150],BLANK=[236,214,214],BLANK_D=[214,170,176],
- POM=[214,176,120],BOWL=[236,232,226],BOWL_D=[170,164,158],FOOD=[176,120,80];
-const RAMP=' .:-=+*#%@';
-
-let W=0,H=0,dpr=1,fs=5,cw=3,ch=5,cols=0,rows=0,Zb,Ib,Cr,Cg,Cb,Chs,k=56,wide=false,L=null,T=0,greeted=false,band=[0,0];
+const FUR_L=[156,160,170],FUR_D=[92,96,108],LIGHT=[184,184,190],EAR_IN=[170,140,146],GOLD=[234,188,50],GOLD_D=[186,136,28],PUPIL=[24,22,28],DARK=[58,58,66],PINK=[224,112,138];
+let CW=150,dpr=1,fs,cw,ch,cols,rows,Zb,Ib,Cr,Cg,Cb,Chs,shown=false,seen=false;
 
 function size(){
- W=scene.clientWidth;H=scene.clientHeight;if(!W||!H)return;
- wide=innerWidth>=1100;
- dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt(15e6/(W*H)));
- cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
- fs=wide?6:5;g.font=`bold ${fs}px ui-monospace,Menlo,Consolas,monospace`;
- cw=g.measureText('M').width;ch=fs*1.05;cols=Math.ceil(W/cw);rows=Math.ceil(H/ch);
+ dpr=Math.min(window.devicePixelRatio||1,2);CW=wrap.clientWidth||150;
+ cc.width=Math.round(CW*dpr);cc.height=Math.round(CW*dpr);cx.setTransform(dpr,0,0,dpr,0,0);
+ fs=CW/30;cx.font=`bold ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+ cw=cx.measureText('M').width;ch=fs*1.05;cols=Math.ceil(CW/cw);rows=Math.ceil(CW/ch);
  const n=cols*rows;Zb=new Uint8Array(n);Ib=new Float32Array(n);Cr=new Uint8Array(n);Cg=new Uint8Array(n);Cb=new Uint8Array(n);Chs=new Array(n);
- k=wide?80:62;
- layout();
-}
-function rel(el){const r=el.getBoundingClientRect(),s=scene.getBoundingClientRect();return {l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}
-function layout(){
- const tl=rel(document.querySelector('.tl')),items=[...document.querySelectorAll('.tl li')].map(li=>{const r=rel(li);if(!li.classList.contains('in')){r.t-=22;r.b-=22}return r});
- const foot=rel(document.querySelector('#plan footer'));
- const top=items[0].t-30,floorY=foot.t-38;
- const P=[],toys=[],pegs=[];
- // floor
- P.push({x0:6,x1:W-6,y:floorY,kind:'floor'});
- // cabinet with porthole cubbies (left)
- const cabW=wide?clamp(tl.l-70,120,190):62,cabX0=wide?tl.l-40-cabW:Math.max(4,tl.l-78),cabX1=cabX0+cabW;
- const cabTop=top,cabBot=floorY;
- const nC=Math.max(3,Math.round((cabBot-cabTop)/(wide?260:300)));
- const cellH=(cabBot-cabTop)/nC,pr=Math.min(cabW*.42,cellH*.32);
- const cub=[];
- for(let i=0;i<nC;i++){const cy=cabTop+cellH*(i+.45),cx=(cabX0+cabX1)/2;cub.push({cx,cy,r:pr});P.push({x0:cx-pr*.6,x1:cx+pr*.6,y:cy+pr*.62,kind:'cubby'})}
- // rope pole (right)
- const poleX=wide?Math.min(W-40,tl.r+Math.min(150,(W-tl.r)*.45)):Math.min(W-12,tl.r+18),poleW=wide?14:9;
- // shelves in the gaps between itinerary stops
- const gapY=items.map(r=>r.b-34);
- gapY.slice(0,-1).forEach((y,i)=>{
-  const sw=wide?190:Math.min(140,W*.38);
-  if(i%2===0)P.push({x0:poleX-poleW/2-sw,x1:poleX-poleW/2,y,kind:'shelf',side:'pole'});
-  else P.push({x0:cabX1,x1:cabX1+sw,y,kind:'shelf',side:'cab'});
- });
- // a shelf right above the first stop
- P.push({x0:poleX-poleW/2-(wide?170:120),x1:poleX-poleW/2,y:items[0].t-40,kind:'shelf',side:'pole'});
- // extra pole steps in the wide right gutter
- if(wide){
-  for(let y=top+90,i=0;y<floorY-120;y+=200,i++){
-   const sw=Math.min(120,W-poleX-20);
-   if(i%2)P.push({x0:poleX+poleW/2,x1:poleX+poleW/2+sw,y,kind:'step',side:'pole'});
-   else P.push({x0:poleX-poleW/2-sw,x1:poleX-poleW/2,y,kind:'step',side:'pole'});
-  }
- }
- // bed on one shelf, toys on two others
- const shelvesOnly=P.map((p,i)=>i).filter(i=>P[i].kind==='shelf');
- const bedI=shelvesOnly[Math.min(1,shelvesOnly.length-1)];P[bedI].bed=true;
- shelvesOnly.filter(i=>i!==bedI).slice(0,3).forEach((i,j)=>{if(j===1)return;const p=P[i];const ax=p.side==='pole'?p.x0+18:p.x1-18;toys.push({pl:i,ax,ay:p.y-k*1.5,len:k*.5,th:.2,w:0});pegs.push([ax,p.y-k*1.5])});
- if(wide){for(let y=top+180;y<floorY-150;y+=320)pegs.push([poleX+(Math.random()<.5?-1:1)*40,y])}
- // bowls on the floor
- const bowlX=wide?tl.r-90:clamp(W*.62,cabX1+60,poleX-60);
- const old=L;
- L={plats:P,cub,cab:{x0:cabX0,x1:cabX1,y0:cabTop,y1:cabBot},pole:{x:poleX,w:poleW,y0:top-60,y1:floorY},toys,pegs,bowl:{x:bowlX,y:floorY},floorY};
- // keep toy swing state across relayouts
- if(old)L.toys.forEach((t,i)=>{if(old.toys[i]){t.th=old.toys[i].th;t.w=old.toys[i].w}});
- if(cat.pl>=P.length)cat.pl=-1;
- if(cat.pl>=0){const p=P[cat.pl];cat.x=clamp(cat.x,p.x0+mg(p),p.x1-mg(p))}
-}
-const mg=p=>Math.min(.28*k,(p.x1-p.x0)/2);
-const MAXJ=()=>wide?320:440;
-
-const cat={pl:-1,x:0,f:1,steps:[],act:null,actEnd:0,ph:0,moving:0,run:false,jump:null,blinkAt:1,blinkStart:-9,happyUntil:0,purr:false,paw:0,nextPaw:0,offFor:0,toy:-1};
-let hearts=[],zs=[],bubble=null,laser=null,nextZ=0,heartAt=0;
-function say(t,dur){bubble={t,until:T+dur}}
-function visible(){const r=scene.getBoundingClientRect();const a=-r.top+60,b=-r.top+innerHeight-20;return L.plats.map((p,i)=>i).filter(i=>L.plats[i].y>a&&L.plats[i].y<b)}
-function neighbors(i){const a=L.plats[i];return L.plats.map((p,j)=>j).filter(j=>j!==i&&Math.abs(L.plats[j].y-a.y)<=MAXJ())}
-function path(to,x){
- const steps=[],prev={};prev[cat.pl]=-1;const q=[cat.pl];
- while(q.length){const a=q.shift();if(a===to)break;for(const b of neighbors(a))if(!(b in prev)){prev[b]=a;q.push(b)}}
- const T2=L.plats[to],fx=clamp(x,T2.x0+mg(T2),T2.x1-mg(T2));
- if(!(to in prev))return [{t:'crouch',dur:.2},{t:'jump',pl:to,x:fx}];
- const route=[];let c=to;while(c!==-1){route.unshift(c);c=prev[c]}
- for(let i=0;i<route.length-1;i++){
-  const a=L.plats[route[i]],b=L.plats[route[i+1]];
-  const goal=i===route.length-2?fx:(b.x0+b.x1)/2;
-  const take=clamp(goal,a.x0+mg(a),a.x1-mg(a)),land=clamp(take,b.x0+mg(b),b.x1-mg(b));
-  steps.push({t:'walk',x:take},{t:'crouch',dur:.2},{t:'jump',pl:route[i+1],x:land});
- }
- steps.push({t:'walk',x:fx});
- return steps;
-}
-const DUR={sit:[2.5,4],groom:[3,4.5],loaf:[4,7],sleep:[9,14],play:[4,6],scratch:[2.5,3.5],eat:[3,5],pounce:[1.2,1.2]};
-function actsFor(i){const p=L.plats[i];
- if(p.kind==='cubby')return [['loaf','sleep','sit'],null];
- if(p.bed)return [['sleep','sleep','loaf'],(p.x0+p.x1)/2];
- const ti=L.toys.findIndex(t=>t.pl===i);if(ti>=0)return [['play','sit'],L.toys[ti].ax+(p.side==='pole'?.35*k:-.35*k)];
- if(p.kind==='floor'){const r=Math.random();if(r<.4)return [['eat'],L.bowl.x-.55*k];if(r<.65)return [['scratch'],L.pole.x-L.pole.w/2-.3*k];return [['sit','groom'],null]}
- return [['sit','groom','loaf'],null];
-}
-function chooseNext(){
- const vis=visible();if(!vis.length)return;
- let to;do{to=vis[Math.floor(Math.random()*vis.length)]}while(to===cat.pl&&vis.length>1&&Math.random()<.8);
- const p=L.plats[to],[acts,px]=actsFor(to),a=acts[Math.floor(Math.random()*acts.length)];
- const x=px!==null?px:lerp(p.x0+mg(p),p.x1-mg(p),Math.random());
- cat.run=false;
- const face=a==='scratch'?1:a==='eat'?1:a==='play'?(L.toys.find(t=>t.pl===to).ax>x?1:-1):0;
- cat.steps=path(to,x).concat([{t:'face',f:face},{t:'act',name:a}]);
-}
-function enter(){
- const vis=visible();if(!vis.length)return;
- const to=vis[Math.floor(Math.random()*vis.length)],p=L.plats[to];
- const x=lerp(p.x0+mg(p),p.x1-mg(p),Math.random());
- const r=scene.getBoundingClientRect(),below=cat.pl>=0&&L.plats[cat.pl].y>-r.top+innerHeight;
- const y0=below?-r.top+innerHeight+40:-r.top-20,x0=x+(Math.random()<.5?-1:1)*W*.2;
- cat.jump={x0,y0,x1:x,y1:p.y,t:0,d:.8,h:below?110:20,to};cat.f=x>=x0?1:-1;cat.pl=to;cat.x=x;
- cat.steps=[{t:'act',name:'sit',dur:[2,3]}];cat.act=null;
- if(!greeted){greeted=true;setTimeout(()=>say('mrow!',1.6),850)}
-}
-function toyBob(t){return {x:t.ax+Math.sin(t.th)*t.len,y:t.ay+Math.cos(t.th)*t.len}}
-
-function update(dt){
- T+=dt;
- if(T>cat.blinkAt){cat.blinkStart=T;cat.blinkAt=T+(Math.random()<.2?.3:2+Math.random()*4)}
- for(const t of L.toys){t.w+=(-(900/t.len)*Math.sin(t.th)-1.1*t.w)*dt;t.th+=t.w*dt}
- if(laser&&T>laser.until)laser=null;
- cat.moving=0;
- if(!cat.jump){
-  const vis=visible(),on=cat.pl>=0&&vis.includes(cat.pl);
-  if(!on){cat.offFor+=dt;if(cat.offFor>(cat.pl<0?.3:1.2)&&vis.length){cat.offFor=0;enter()}}else cat.offFor=0;
- }
- if(cat.jump){
-  const j=cat.jump;j.t+=dt/j.d;
-  if(j.t>=1){cat.pl=j.to;cat.x=j.x1;cat.jump=null;if(cat.steps[0]&&cat.steps[0].t==='jump')cat.steps.shift()}
- }else if(cat.purr){
-  if(T>heartAt){hearts.push({x:cat.x,y:L.plats[cat.pl].y-k*.95,life:0,vx:(Math.random()-.5)*20});heartAt=T+.4}
- }else if(cat.pl>=0&&cat.steps.length){
-  const s=cat.steps[0];
-  if(s.t==='walk'){
-   const dx=s.x-cat.x;
-   if(Math.abs(dx)<1.5)cat.steps.shift();
-   else{cat.f=Math.sign(dx);const mv=Math.min(Math.abs(dx),(cat.run?2.6:.9)*k*dt);cat.x+=cat.f*mv;cat.ph+=mv/(.32*k)*Math.PI;cat.moving=1}
-  }else if(s.t==='face'){if(s.f)cat.f=s.f;cat.steps.shift()}
-  else if(s.t==='crouch'){if(s.t0===undefined)s.t0=T;if(T-s.t0>s.dur)cat.steps.shift()}
-  else if(s.t==='jump'){
-   const a=L.plats[cat.pl],b=L.plats[s.pl],dist=Math.hypot(s.x-cat.x,b.y-a.y);
-   cat.jump={x0:cat.x,y0:a.y,x1:s.x,y1:b.y,t:0,d:clamp(.38+dist/(9*k),.38,.9),h:.35*k+Math.max(0,a.y-b.y)*.22,to:s.pl};
-   if(Math.abs(s.x-cat.x)>1)cat.f=Math.sign(s.x-cat.x);
-  }else if(s.t==='act'){
-   if(!s.started){s.started=true;cat.act=s.name;const d=s.dur||DUR[s.name]||[3,4];cat.actEnd=T+d[0]+Math.random()*(d[1]-d[0]);
-    if(s.name==='pounce'){cat.happyUntil=T+1.2;laser=null}}
-   if(s.name==='play'){const t=L.toys.find(t=>t.pl===cat.pl);if(t&&T>cat.nextPaw){cat.paw=.35;cat.nextPaw=T+.7+Math.random()*.7;t.w+=cat.f*(1.4+Math.random())}}
-   if(T>cat.actEnd){cat.act=null;cat.steps.shift()}
-  }
- }else if(cat.pl>=0)chooseNext();
- cat.paw=Math.max(0,cat.paw-dt);
- if(cat.act==='sleep'&&!cat.jump&&T>nextZ&&cat.pl>=0){zs.push({x:cat.x+cat.f*.25*k,y:L.plats[cat.pl].y-k*.35,life:0,big:Math.random()<.4,d:cat.f});nextZ=T+1.1}
- for(const h of hearts){h.life+=dt;h.y-=dt*28;h.x+=h.vx*dt}hearts=hearts.filter(h=>h.life<1.6);
- for(const z of zs){z.life+=dt;z.y-=dt*14;z.x+=dt*8*z.d}zs=zs.filter(z=>z.life<2.2);
-}
-function pose(){
- const P={legsF:[],legsB:[],tail:[],eyes:'open'};
- const a=cat.act,mv=cat.moving;
- const tailPts=(f)=>{for(let s=0;s<=1.001;s+=.08)P.tail.push(f(s))};
- const sway=(s,amp,sp)=>Math.sin(T*sp+s*2.5)*amp*s;
- if(cat.jump){
-  P.body={x:0,y:-.42,rx:.42,ry:.15,rot:0};P.head={x:.42,y:-.58};
-  const up=cat.jump.t<.5;
-  P.legsB=[[-.25,-.38,-.54,up?-.26:-.40],[-.2,-.38,-.48,up?-.22:-.36]];P.legsF=[[.23,-.40,.52,up?-.34:-.22],[.18,-.40,.46,up?-.30:-.18]];
-  tailPts(s=>[-.38-.32*s,-.46-.06*s]);
- }else if(cat.steps.length&&cat.steps[0].t==='crouch'){
-  P.body={x:0,y:-.24,rx:.40,ry:.16,rot:-.15};P.head={x:.38,y:-.36};
-  P.legsF=[[.24,-.22,.30,0]];P.legsB=[[-.24,-.2,-.22,0]];tailPts(s=>[-.38-.25*s,-.3+.2*s]);
- }else if(a==='sleep'){
-  P.body={x:0,y:-.15,rx:.33,ry:.15,rot:0};P.head={x:.22,y:-.17,rx:.15,ry:.13};P.eyes='closed';
-  tailPts(s=>[-.30+.62*s,-.03-.03*Math.sin(Math.PI*s)]);
- }else if(a==='loaf'){
-  P.body={x:0,y:-.17,rx:.38,ry:.17,rot:0};P.head={x:.32,y:-.36};
-  P.legsF=[[.28,-.04,.40,-.03]];
-  tailPts(s=>[-.36-.18*s,-.05+.01*Math.sin(T*2+s*3)]);
- }else if(a==='scratch'){
-  const sc=Math.sin(T*11);
-  P.body={x:.02,y:-.48,rx:.16,ry:.32,rot:.35};P.haunch={x:-.05,y:-.16,rx:.17,ry:.13};P.head={x:.16,y:-.86};
-  P.legsF=[[.10,-.62,.31,-.76+.07*sc],[.10,-.56,.31,-.62-.07*sc]];P.legsB=[[-.04,-.14,-.02,0]];
-  tailPts(s=>[-.15-.3*s,-.12+.1*s]);
- }else if(a==='sit'||a==='groom'||a==='play'||a==='pounce'||cat.purr||(a==='chase'&&!mv)||(!mv&&!a)){
-  P.body={x:-.04,y:-.36,rx:.19,ry:.30,rot:.3};P.haunch={x:-.12,y:-.14,rx:.22,ry:.14};P.head={x:.10,y:-.74};
-  P.legsF=[[.08,-.42,.10,0],[.15,-.42,.17,0]];
-  tailPts(s=>[-.30+.50*s,-.04-.06*Math.sin(Math.PI*s)+Math.sin(T*3)*.03*s*s*s*s]);
-  if(a==='groom'){P.head={x:.08,y:-.70};P.eyes='closed';P.legsF[1]=[.15,-.42,.20+.03*Math.sin(T*8),-.70]}
-  if(a==='play'){P.head={x:.10,y:-.76};P.look=-.03;if(cat.paw>0)P.legsF[1]=[.15,-.42,.32,-.98]}
-  if(a==='pounce'&&T<cat.happyUntil-.8){P.body.y=-.30}
-  if(a==='chase'&&cat.paw>0)P.legsF[1]=[.15,-.42,.34,-.06];
- }else{
-  const ph=cat.ph;
-  P.body={x:0,y:-.40,rx:.40,ry:.16,rot:0};P.head={x:.40,y:-.60};
-  const leg=(hx,hy,phase)=>[hx,hy,hx+Math.sin(phase)*.12*mv,-Math.max(0,Math.cos(phase))*.06*mv];
-  P.legsB=[leg(-.25,-.36,ph),leg(-.20,-.36,ph+Math.PI)];P.legsF=[leg(.23,-.38,ph+Math.PI/2),leg(.18,-.38,ph+3*Math.PI/2)];
-  tailPts(s=>[-.38-.18*s+sway(s,.05,2.4),-.46-.32*s+.12*s*s]);
- }
- if(!P.head.rx){P.head.rx=.19;P.head.ry=.165}
- if(T<cat.happyUntil||cat.purr)P.eyes='happy';
- else if(P.eyes==='open'&&T-cat.blinkStart<.15)P.eyes='closed';
- return P;
-}
-
-const plotP=(x,y,i,col,chr,z)=>plot(Math.floor(x/cw),Math.floor(y/ch),i,col,chr,z);
-function segD(px,py,s){const[x0,y0,x1,y1]=s,dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy||1e-6;const t=clamp(((px-x0)*dx+(py-y0)*dy)/l,0,1);return Math.hypot(px-x0-dx*t,py-y0-dy*t)}
-function inTri(px,py,t){const s=(a,b)=>(t[b][0]-t[a][0])*(py-t[a][1])-(t[b][1]-t[a][1])*(px-t[a][0]);const d1=s(0,1),d2=s(1,2),d3=s(2,0);return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0))}
-function inEll(px,py,e){const c=Math.cos(-(e.rot||0)),s=Math.sin(-(e.rot||0)),dx=px-e.x,dy=py-e.y;const u=dx*c-dy*s,v=dx*s+dy*c;return (u/e.rx)**2+(v/e.ry)**2}
-
-function drawCat(){
- const P=pose(),f=cat.f;
- let bx=cat.x,by=L.plats[cat.pl].y,rot=0;
- if(cat.jump){const j=cat.jump,u=j.t;bx=lerp(j.x0,j.x1,u);by=lerp(j.y0,j.y1,u)-j.h*4*u*(1-u);
-  const dy=(j.y1-j.y0)-j.h*4*(1-2*u),dx=(j.x1-j.x0)||1e-6;rot=clamp(Math.atan2(dy,Math.abs(dx)),-.6,.6)}
- const jx=0;
- const h=P.head,hx=h.x,hy=h.y;
- const ears=[[[hx+.01,hy-.10],[hx+.11,hy-.31],[hx+.17,hy-.05]],[[hx-.16,hy-.06],[hx-.10,hy-.30],[hx-.01,hy-.12]]];
- const eyes=[[hx+.09,hy-.01+(P.look||0)],[hx-.02,hy-.01+(P.look||0)]];
- const nose=[hx+.17,hy+.05];
- const cr=Math.cos(rot),sr=Math.sin(rot);
- const c0=Math.floor((bx-1.0*k)/cw),c1=Math.ceil((bx+1.0*k)/cw),r0=Math.floor((by-1.2*k)/ch),r1=Math.ceil((by+.05*k)/ch);
-  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
-  let lx=((c+.5)*cw-bx-jx)/(f*k),ly=((r+.5)*ch-by)/k;
-  if(rot){const ox=lx,oy=ly+.4;lx=ox*cr+oy*sr;ly=-ox*sr+oy*cr-.4}
-  const nz=hash(Math.round(lx*14)*131+Math.round(ly*14));
-  if(inTri(lx,ly,ears[0])||inTri(lx,ly,ears[1])){plot(c,r,.9,FUR_D,'^',4);continue}
-  if(inEll(lx,ly,h)<=1){const q=Math.sqrt(inEll(lx,ly,h));plot(c,r,.45+.35*q+(nz-.5)*.1,ly>hy+.06?FUR_L:mix(FUR,FUR_D,q*.6),null,4);continue}
-  let lg=false;
-  for(const s of P.legsF)if(segD(lx,ly,s)<.06){plot(c,r,.9,FUR_D,tch(f*(s[2]-s[0]),s[3]-s[1]),4);lg=true;break}
-  if(lg)continue;
-  const bq=inEll(lx,ly,P.body);
-  if(bq<=1){const belly=ly>P.body.y+P.body.ry*.45;plot(c,r,.42+.38*Math.sqrt(bq)+(nz-.5)*.1,belly?FUR_L:mix(FUR,FUR_D,Math.sqrt(bq)*.6),null,3);continue}
-  if(P.haunch&&inEll(lx,ly,P.haunch)<=1){const q=Math.sqrt(inEll(lx,ly,P.haunch));plot(c,r,.45+.35*q,mix(FUR,FUR_D,q*.6),null,3);continue}
-  for(const s of P.legsB)if(segD(lx,ly,s)<.06){plot(c,r,.85,FUR_D,tch(f*(s[2]-s[0]),s[3]-s[1]),2);lg=true;break}
-  if(lg)continue;
-  for(let i=0;i<P.tail.length-1;i++){const a=P.tail[i],b=P.tail[i+1];if(segD(lx,ly,[a[0],a[1],b[0],b[1]])<.05){plot(c,r,.9,FUR_D,i===P.tail.length-2?'@':'%',2);break}}
- }
- const toW=(lx,ly)=>{let ox=lx,oy=ly+.4;if(rot){const x2=ox*cr-oy*sr,y2=ox*sr+oy*cr;ox=x2;oy=y2}return [bx+jx+f*k*ox,by+k*(oy-.4)]};
- for(const e of eyes){const[wx,wy]=toW(e[0],e[1]);
-  if(P.eyes==='open'){plotP(wx,wy,1,GOLD,'o',6)}else if(P.eyes==='happy')plotP(wx,wy,1,DARK,'^',6);else plotP(wx,wy,1,DARK,'-',6)}
- {const[wx,wy]=toW(nose[0],nose[1]);plotP(wx,wy,1,NOSE,'v',6)}
- return {x:bx,y:by};
-}
-
-function inBand(y){return y>band[0]-k*1.5&&y<band[1]+k*1.5}
-function drawScene(){
- const P=L.plats,cab=L.cab;
- // cabinet: wood frame, porthole cubbies
- if(cab.y1>band[0]&&cab.y0<band[1]){
-  const y0=Math.max(cab.y0,band[0]-ch),y1=Math.min(cab.y1,band[1]+ch);
-  for(let y=y0;y<=y1;y+=ch)for(let x=cab.x0;x<=cab.x1;x+=cw){
-   const edge=x<cab.x0+cw*1.5||x>cab.x1-cw*1.5;
-   const c=Math.floor((x-cab.x0)/cw);
-   if(edge)plotP(x,y,.95,WOOD_D,'|',1);
-   else if(c%7===3)plotP(x,y,.3,WOOD,Math.floor(y/ch)%9===0?')':'|',1);
-  }
-  L.cub.forEach((c,i)=>{
-   if(!inBand(c.cy))return;
-   const cellTop=c.cy-c.r*1.45;
-   for(let x=cab.x0;x<=cab.x1;x+=cw)plotP(x,cellTop,.95,WOOD_D,'=',1);
-   for(let y=c.cy-c.r;y<=c.cy+c.r;y+=ch*.5)for(let x=c.cx-c.r;x<=c.cx+c.r;x+=cw*.5){
-    const d=Math.hypot(x-c.cx,(y-c.cy));if(d>c.r)continue;
-    if(d>c.r-cw*1.2)plotP(x,y,1,GLASS,tch(-(y-c.cy),x-c.cx),7);
-    else plotP(x,y,.35,GLASS_IN,':',1);
-   }
-  });
-  if(inBand(cab.y1))for(let x=cab.x0;x<=cab.x1;x+=cw)plotP(x,cab.y1-ch,.95,WOOD_D,'=',1);
- }
- // sisal rope pole
- const pl=L.pole;
- for(let y=Math.max(pl.y0,band[0]-ch);y<=Math.min(pl.y1,band[1]+ch);y+=ch){const alt=Math.floor(y/ch)%2;
-  for(let x=pl.x-pl.w/2;x<=pl.x+pl.w/2;x+=cw)plotP(x,y,.9,alt?ROPE_D:ROPE,alt?'-':'=',1)}
- // shelves
- P.forEach((p,i)=>{
-  if(!inBand(p.y)||p.kind==='cubby')return;
-  if(p.kind==='floor'){
-   for(let x=p.x0;x<=p.x1;x+=cw){plotP(x,p.y+2,.9,TILE_D,'_',1);
-    for(let r=1;r<=4;r++){const cx=Math.floor(x/cw),pat=(cx+r*2)%6;plotP(x,p.y+2+ch*r,.35,pat===0?TILE_D:TILE,pat===0?'+':(pat===3?'.':null),1)}}
-   return;
-  }
-  for(let x=p.x0;x<=p.x1;x+=cw){plotP(x,p.y+1,.95,WOOD,'=',1);plotP(x,p.y+1+ch,.7,WOOD_D,'"',1)}
-  if(p.bed){const cx=(p.x0+p.x1)/2,rx=Math.min(.55*k,(p.x1-p.x0)/2-cw*2);
-   for(let r=0;r<3;r++)for(let x=cx-rx+r*cw;x<=cx+rx-r*cw;x+=cw)plotP(x,p.y-ch*(r+.6),.6,r%2?BLANK_D:BLANK,r===2?'~':(Math.floor(x/cw)%3?'=':'#'),1)}
- });
- // wall pegs and hanging pom balls
- for(const [x,y] of L.pegs)if(inBand(y)){plotP(x,y,1,WOOD_D,'o',1);plotP(x-cw,y,1,WOOD_D,'-',1)}
- for(const t of L.toys){if(!inBand(t.ay))continue;const b=toyBob(t),n=Math.ceil(t.len/(ch*.5));
-  for(let i=0;i<n;i++){const u=i/n;plotP(lerp(t.ax,b.x,u),lerp(t.ay,b.y,u),.6,ROPE_D,tch(b.x-t.ax,b.y-t.ay),2)}
-  plotP(b.x,b.y,1,POM,'@',2);plotP(b.x-cw,b.y,1,POM,'(',2);plotP(b.x+cw,b.y,1,POM,')',2)}
- // food bowls on a little stand
- const bw=L.bowl;if(inBand(bw.y)){
-  const x0=bw.x-.45*k,x1=bw.x+.45*k;
-  for(let x=x0;x<=x1;x+=cw)plotP(x,bw.y-ch*.6,.9,WOOD,'=',1);
-  plotP(x0+cw,bw.y,.9,WOOD_D,'|',1);plotP(x1-cw,bw.y,.9,WOOD_D,'|',1);
-  for(const bx of[bw.x-.22*k,bw.x+.22*k]){for(let x=bx-.15*k;x<=bx+.15*k;x+=cw){plotP(x,bw.y-ch*1.6,.9,BOWL_D,'_',1)}
-   plotP(bx-.15*k,bw.y-ch*1.6,.9,BOWL_D,'\\',1);plotP(bx+.15*k,bw.y-ch*1.6,.9,BOWL_D,'/',1);
-   for(let x=bx-.1*k;x<=bx+.1*k;x+=cw)plotP(x,bw.y-ch*2.4,.7,FOOD,'o',1)}
- }
- if(laser&&Math.floor(T*8)%2)plotP(laser.x,laser.y,1,[232,40,60],'*',8);
 }
 function plot(c,r,i,col,chr,z){
- if(c<0||r<0||c>=cols||r>=rows)return;const kk=r*cols+c;
- if(z>Zb[kk]||(z===Zb[kk]&&i>Ib[kk])){Zb[kk]=z;Ib[kk]=i;Cr[kk]=col[0];Cg[kk]=col[1];Cb[kk]=col[2];Chs[kk]=chr}
+ if(c<0||r<0||c>=cols||r>=rows)return;const k=r*cols+c;
+ if(z>Zb[k]||(z===Zb[k]&&i>Ib[k])){Zb[k]=z;Ib[k]=i;Cr[k]=col[0];Cg[k]=col[1];Cb[k]=col[2];Chs[k]=chr}
 }
+const plotU=(u,v,i,col,chr,z)=>plot(Math.floor(u*CW/cw),Math.floor(v*CW/ch),i,col,chr,z);
+function inTri(p,a,b,c){const s=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);const d1=s(a,b,p),d2=s(b,c,p),d3=s(c,a,p);return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0))}
+const shrink=(a,b,c,f)=>{const g={x:(a.x+b.x+c.x)/3,y:(a.y+b.y+c.y)/3};const m=p=>({x:g.x+(p.x-g.x)*f,y:g.y+(p.y-g.y)*f});return [m(a),m(b),m(c)]};
+
+const S={T:0,open:1,blinkAt:2,blinkStart:-9,look:{x:0,y:0},lookT:{x:0,y:0},lastPtr:-9,idleAt:0,tilt:0,tiltT:0,earDrop:0,tw:[0,0],twitchAt:4,mood:null,moodStart:0,moodEnd:0,react:0,dil:1,purr:false,hearts:[],heartAt:0,ducked:false};
+
+function say(t,dur){bub.textContent=t;bub.classList.add('on');clearTimeout(say.h);if(dur<90)say.h=setTimeout(()=>bub.classList.remove('on'),dur*1000)}
+function hush(ms){clearTimeout(say.h);say.h=setTimeout(()=>bub.classList.remove('on'),ms)}
+function heart(n){for(let i=0;i<n;i++)S.hearts.push({x:0.5+(Math.random()-.5)*0.3,y:0.3,vx:(Math.random()-.5)*0.05,life:-i*0.2})}
+
+function update(dt){
+ const T=S.T;
+ // mood timing
+ if(S.mood&&T>S.moodEnd){S.mood=null}
+ const happy=S.purr||S.mood==='happy';
+ S.tiltT=S.mood==='mrrp'?0.2:0;
+ S.tilt=lerp(S.tilt,S.tiltT,Math.min(1,dt*6));
+ S.earDrop=lerp(S.earDrop,happy?0.05:0,Math.min(1,dt*6));
+ // blinking
+ if(S.mood==='slow'){const p=T-S.moodStart;S.open=p<0.7?1-p/0.7:p<1.3?0:Math.min(1,(p-1.3)/0.7)}
+ else{
+  if(T>S.blinkAt){S.blinkStart=T;S.blinkAt=T+(Math.random()<.2?0.3:2.5+Math.random()*4)}
+  const p=(T-S.blinkStart)/0.18;S.open=p>=0&&p<=1?1-Math.sin(Math.PI*p):1;
+ }
+ // ear twitch
+ if(T>S.twitchAt){S.tw[Math.random()<.5?0:1]=1;S.twitchAt=T+3+Math.random()*6}
+ S.tw=S.tw.map(v=>Math.max(0,v-dt*4));
+ // looking
+ if(S.ducked)S.lookT={x:0,y:-0.9};
+ else if(T-S.lastPtr>3&&T>S.idleAt){const a=Math.random()*Math.PI*2,r=Math.random()*0.8;S.lookT=Math.random()<.35?{x:-0.8,y:0.1}:{x:Math.cos(a)*r,y:Math.sin(a)*r*0.6};S.idleAt=T+1.5+Math.random()*2.5}
+ S.look.x=lerp(S.look.x,S.lookT.x,Math.min(1,dt*8));S.look.y=lerp(S.look.y,S.lookT.y,Math.min(1,dt*8));
+ S.dil=lerp(S.dil,S.mood==='mrrp'?1.3:1,Math.min(1,dt*5));
+ // hearts
+ if(S.purr&&T>S.heartAt){heart(1);S.heartAt=T+0.4}
+ for(const h of S.hearts){h.life+=dt;if(h.life>0){h.y-=dt*0.18;h.x+=h.vx*dt+Math.sin(h.life*5)*0.002}}
+ S.hearts=S.hearts.filter(h=>h.life<1.6);
+}
+
 function render(){
- const r0=Math.max(0,Math.floor(band[0]/ch)-2),r1=Math.min(rows-1,Math.ceil(band[1]/ch)+2);
- Zb.fill(0,r0*cols,(r1+1)*cols);Ib.fill(0,r0*cols,(r1+1)*cols);
- drawScene();
- let cp=null;if(cat.pl>=0||cat.jump)cp=drawCat();
- g.clearRect(0,r0*ch,W,(r1-r0+1)*ch);
- g.textBaseline='top';g.font=`bold ${fs}px ui-monospace,Menlo,Consolas,monospace`;
- for(let i=r0*cols,n=(r1+1)*cols;i<n;i++){
-  if(!Zb[i])continue;let chr=Chs[i];
-  if(!chr){let j=Math.floor(Ib[i]*(RAMP.length-1));j=clamp(j,2,RAMP.length-1);chr=RAMP[j]}
-  g.globalAlpha=Math.min(1,.45+.6*Ib[i]);g.fillStyle=`rgb(${Cr[i]},${Cg[i]},${Cb[i]})`;
-  g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
+ const T=S.T;
+ Zb.fill(0);Ib.fill(0);
+ const br=1+0.012*Math.sin(T*2.2);
+ const jx=S.purr?(Math.random()-.5)*0.006:0,jy=S.purr?(Math.random()-.5)*0.004:0;
+ const ct=Math.cos(S.tilt),st=Math.sin(S.tilt),pv={x:0.5,y:0.8};
+ const toHead=(u,v)=>{const dx=u-pv.x-jx,dy=v-pv.y-jy;return {x:pv.x+dx*ct+dy*st,y:pv.y-dx*st+dy*ct}};
+ const fromHead=(x,y)=>{const dx=x-pv.x,dy=y-pv.y;return {x:pv.x+dx*ct-dy*st+jx,y:pv.y+dx*st+dy*ct+jy}};
+ const happy=S.purr||S.mood==='happy';
+ // tail
+ const sw=(Math.sin(T*(S.purr?0.8:1.6))*0.6+Math.sin(T*0.7)*0.4);
+ for(let s=0;s<=1;s+=0.02){
+  const x=0.86+0.06*Math.sin(s*2.4)+sw*s*s*0.09,y=0.99-0.42*s;
+  const q=0.4+0.3*s;
+  plotU(x,y,0.9,mix(FUR_L,FUR_D,q),s>0.92?'@':'#',1);plotU(x+cw/CW,y,0.8,mix(FUR_L,FUR_D,q+0.1),'%',1);
  }
- g.globalAlpha=1;
- g.font='bold 13px ui-monospace,Menlo,Consolas,monospace';
- for(const h of hearts){if(h.life<0)continue;g.globalAlpha=1-h.life/1.6;g.fillStyle='rgb(224,112,138)';g.fillText('\u2665',h.x,h.y)}
- for(const z of zs){g.globalAlpha=Math.min(1,2.2-z.life);g.fillStyle='rgb(120,128,156)';g.font=`bold ${z.big?15:11}px ui-monospace,Menlo,Consolas,monospace`;g.fillText('z',z.x,z.y)}
- g.globalAlpha=1;
- if(bubble&&T<bubble.until&&cp){
-  g.font='12px ui-monospace,Menlo,Consolas,monospace';
-  const tw=g.measureText(bubble.t).width,bw=tw+18,bh=22,bx=clamp(cp.x-bw/2,6,W-bw-6),by=cp.y-1.25*k-bh;
-  g.fillStyle='#fffdf8';g.strokeStyle='#e2c3c6';g.lineWidth=1.5;
-  g.beginPath();if(g.roundRect)g.roundRect(bx,by,bw,bh,10);else g.rect(bx,by,bw,bh);g.fill();g.stroke();
-  g.fillStyle='#5b3b3e';g.textBaseline='middle';g.fillText(bubble.t,bx+9,by+bh/2+.5);
+ // ears
+ const d=S.earDrop;
+ const LA={x:0.19,y:0.5},LB={x:0.22-S.tw[0]*0.03,y:0.11+d+S.tw[0]*0.02},LC={x:0.43,y:0.34};
+ const RA={x:0.81,y:0.5},RB={x:0.78+S.tw[1]*0.03,y:0.11+d+S.tw[1]*0.02},RC={x:0.57,y:0.34};
+ const LI=shrink(LA,LB,LC,0.55),RI=shrink(RA,RB,RC,0.55);
+ const eyes=[{x:0.375,y:0.54},{x:0.625,y:0.54}],ER=0.088;
+ const px=S.look.x*0.024,py=S.look.y*0.02,pr=0.062*S.dil;
+ const cellV=ch/CW,cellU=cw/CW;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const u=(c+.5)*cellU,v=(r+.5)*cellV,h=toHead(u,v),nz=hash(r*131+c);
+  // eyes
+  let hit=false;
+  for(const e of eyes){
+   const dx=(h.x-e.x)/ER;
+   if(Math.abs(dx)>1)continue;
+   if(happy){
+    const yv=e.y+0.01-0.022*(1-Math.abs(dx));
+    if(Math.abs(h.y-yv)<cellV*0.6){plot(c,r,1,DARK,dx<0?'/':'\\',4);hit=true}
+    break;
+   }
+   if(S.open<0.35){if(Math.abs(h.y-e.y)<cellV*0.55){plot(c,r,1,DARK,'-',4);hit=true}break}
+   const dy=(h.y-e.y)/(ER*S.open);
+   if(dx*dx+dy*dy<=1){
+    const pp={x:e.x+px,y:e.y+py};
+    if(Math.hypot(h.x-(pp.x-0.022),(h.y-(pp.y-0.022)))<0.015)plot(c,r,1,[255,255,250],'o',4);
+    else if(Math.hypot(h.x-pp.x,(h.y-pp.y)/Math.max(S.open,0.3))<pr)plot(c,r,1,PUPIL,'@',4);
+    else{const q=Math.sqrt(dx*dx+dy*dy);plot(c,r,1,q>0.85?GOLD_D:GOLD,q>0.85?'%':'@',4)}
+    hit=true;
+   }
+   break;
+  }
+  if(hit)continue;
+  // nose
+  const ny=0.655;
+  if(h.y>ny-0.016&&h.y<ny+0.018&&Math.abs(h.x-0.5)<0.032*(1-(h.y-(ny-0.016))/0.034)){plot(c,r,1,[146,110,118],'@',4);continue}
+  // ears
+  const p={x:h.x,y:h.y};
+  if(inTri(p,...LI)||inTri(p,...RI)){plot(c,r,0.6,EAR_IN,nz<.5?':':';',3);continue}
+  if(inTri(p,LA,LB,LC)||inTri(p,RA,RB,RC)){plot(c,r,0.9,FUR_D,nz<.5?'#':'%',3);continue}
+  // head
+  const hx=(h.x-0.5)/0.34,hy=(h.y-0.575)/0.265,hq=hx*hx+hy*hy;
+  if(hq<=1){
+   const mz=((h.x-0.5)/0.13)**2+((h.y-0.69)/0.07)**2<1;
+   const q=Math.sqrt(hq);
+   const col=mz?LIGHT:mix(FUR_L,FUR_D,0.25+0.6*q);
+   const den=0.42+0.38*q+(nz-.5)*0.1;
+   plot(c,r,den,col,null,2);continue;
+  }
+  // paws
+  let paw=false;
+  for(const pxx of[0.37,0.63]){if(((u-pxx)/0.085)**2+((v-0.955)/0.05)**2<=1)paw=true}
+  if(paw){plot(c,r,0.55,[150,152,162],nz<.4?'m':':',3);continue}
+  // body
+  const bx=(u-0.5)/(0.43*br),by=(v-1.1)/(0.33*br),bq=bx*bx+by*by;
+  if(bq<=1){
+   const chest=((u-0.5)/0.11)**2+((v-0.87)/0.07)**2<1;
+   const q=Math.sqrt(bq);
+   plot(c,r,0.4+0.4*q+(nz-.5)*0.1,chest?LIGHT:mix(FUR_L,FUR_D,0.3+0.6*q),null,1);
+  }
  }
+ // whiskers
+ for(const sd of[-1,1])for(let k=0;k<2;k++){
+  const tw=Math.sin(T*1.3+k+sd)*0.006;
+  const a={x:0.5+sd*0.14,y:0.67+k*0.02},b={x:0.5+sd*0.33,y:0.645+k*0.045+tw};
+  for(let s=0.15;s<=1;s+=0.06){const q=fromHead(a.x+(b.x-a.x)*s,a.y+(b.y-a.y)*s);plotU(q.x,q.y,0.5,[150,150,158],s>0.7?'~':'-',5)}
+ }
+ // mouth
+ const m=fromHead(0.5,0.695);plotU(m.x,m.y,1,DARK,'w',5);
+ // hearts
+ for(const h of S.hearts){if(h.life>0)plotU(h.x,h.y,1-h.life/1.6,PINK,'♥',6)}
+ // draw
+ cx.clearRect(0,0,CW,CW);cx.textBaseline='top';
+ cx.fillStyle='#fbf6ec';
+ for(let k=0,n=cols*rows;k<n;k++){if(Zb[k])cx.fillRect((k%cols)*cw-cw*0.6,Math.floor(k/cols)*ch-ch*0.4,cw*2.2,ch*1.8)}
+ const RAMP=' .:-=+*#%@';
+ for(let k=0,n=cols*rows;k<n;k++){
+  if(!Zb[k])continue;
+  const i=Ib[k];let chr=Chs[k];
+  if(!chr){let j=Math.floor(i*(RAMP.length-1));j=Math.max(2,Math.min(RAMP.length-1,j));chr=RAMP[j]}
+  cx.globalAlpha=Math.min(1,0.5+0.6*i);
+  cx.fillStyle=`rgb(${Cr[k]},${Cg[k]},${Cb[k]})`;
+  cx.fillText(chr,(k%cols)*cw,Math.floor(k/cols)*ch);
+ }
+ cx.globalAlpha=1;
 }
-let last=performance.now(),relay=0;
+
+let last=performance.now();
 function loop(now){
- const dt=Math.min(.05,(now-last)/1000);last=now;
- const r=scene.getBoundingClientRect();
- if(r.top<innerHeight&&r.bottom>0&&W&&L){
-  if(now>relay){layout();relay=now+1200}
-  const nb=[-r.top,-r.top+innerHeight];
-  // clear what scrolled out of view
-  if(nb[0]!==band[0]){g.clearRect(0,Math.min(band[0],nb[0])-k*2,W,Math.abs(nb[0]-band[0])+k*4);g.clearRect(0,Math.min(band[1],nb[1])-k*2,W,Math.abs(nb[1]-band[1])+k*4)}
-  band=nb;update(dt);render();
- }
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(shown){S.T+=dt;update(dt);render()}
  requestAnimationFrame(loop);
 }
-// ---- touch ----
-let holdT=null,down=null;
-function local(e){const r=scene.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-function catHit(p){if(cat.pl<0||cat.jump)return false;const by=L.plats[cat.pl].y;return Math.abs(p.x-cat.x)<.6*k&&p.y>by-1.1*k&&p.y<by+8}
-plan.addEventListener('pointerdown',e=>{
- if(e.target.closest('a,button'))return;
- const p=local(e);down={p,cx:e.clientX,cy:e.clientY,cat:catHit(p)};
- if(down.cat)holdT=setTimeout(()=>{cat.purr=true;if(cat.act==='sleep')cat.act=null;say('prrrrrr \u2665',999)},450);
+
+// pointer: eyes follow
+const track=e=>{
+ const r=cc.getBoundingClientRect();if(!r.width)return;
+ const ex=r.left+r.width*0.5,ey=r.top+r.height*0.54,dx=e.clientX-ex,dy=e.clientY-ey,len=Math.hypot(dx,dy)||1;
+ const k=Math.min(1,len/120);S.lookT={x:dx/len*k,y:dy/len*k};S.lastPtr=S.T;
+};
+addEventListener('pointermove',track,{passive:true});
+addEventListener('pointerdown',track,{passive:true});
+
+// pet: tap cycles reactions, hold to purr, tap ears to twitch
+let downT=-1,holdTimer=null,downV=0;
+cc.addEventListener('pointerdown',e=>{
+ const r=cc.getBoundingClientRect();downV=(e.clientY-r.top)/r.height;downT=S.T;
+ holdTimer=setTimeout(()=>{S.purr=true;S.mood=null;say('prrrrrr ♥',99)},450);
 });
-plan.addEventListener('pointerup',e=>{
- clearTimeout(holdT);if(!down)return;const d=down;down=null;
- if(cat.purr){cat.purr=false;if(bubble)bubble.until=T+.6;if(cat.steps[0]&&cat.steps[0].name==='sleep')cat.steps.shift();return}
- if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)>12)return;
- if(d.cat){
-  if(cat.act==='sleep'){cat.act=null;cat.steps=[{t:'act',name:'sit',dur:[2.5,3]}];say('mrr..?',1.6)}
-  else{cat.happyUntil=T+1.6;for(let i=0;i<3;i++)hearts.push({x:cat.x+(Math.random()-.5)*20,y:L.plats[cat.pl].y-k*1.05,life:-i*.2,vx:(Math.random()-.5)*20});say(['prrr \u2665','mrrp!','*slow blink*'][Math.floor(Math.random()*3)],1.5)}
-  return;
+const endPress=()=>{
+ clearTimeout(holdTimer);
+ if(S.purr){S.purr=false;hush(700)}
+ else if(downT>=0){
+  if(downV<0.34){S.tw=[1,1];say('!',0.8)}
+  else{
+   const k=S.react++%3;S.mood=['happy','mrrp','slow'][k];S.moodStart=S.T;S.moodEnd=S.T+[1.8,1.5,2.1][k];
+   say(['prrr ♥','mrrp?','*slow blink*'][k],[1.6,1.4,2][k]);
+   if(k===0)heart(3);
+  }
  }
- const p=d.p;
- for(const t of L.toys){const b=toyBob(t);if(Math.hypot(p.x-b.x,p.y-b.y)<22){t.w+=(Math.random()<.5?-1:1)*2.6;return}}
- if(cat.pl<0||cat.jump)return;
- let best=-1,bd=1e9;
- L.plats.forEach((q,i)=>{const inX=p.x>=q.x0-20&&p.x<=q.x1+20,dy=q.y-p.y;const sc=(inX?0:500)+(dy>=-20?dy:700-dy);if(sc<bd){bd=sc;best=i}});
- if(best<0)return;const q=L.plats[best];
- laser={x:clamp(p.x,q.x0+cw,q.x1-cw),y:q.y-ch*.8,until:T+4};
- if(cat.act==='sleep')say('!',1);
- cat.act=null;cat.run=true;cat.steps=path(best,p.x).concat([{t:'act',name:'pounce'}]);
-});
-plan.addEventListener('pointercancel',()=>{clearTimeout(holdT);down=null;if(cat.purr){cat.purr=false;if(bubble)bubble.until=T+.5}});
-plan.addEventListener('contextmenu',e=>{if(down&&down.cat)e.preventDefault()});
-new ResizeObserver(()=>size()).observe(scene);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>size());
+ downT=-1;
+};
+cc.addEventListener('pointerup',endPress);
+cc.addEventListener('pointercancel',()=>{clearTimeout(holdTimer);if(S.purr){S.purr=false;hush(500)}downT=-1});
+cc.addEventListener('pointerleave',()=>{clearTimeout(holdTimer);if(S.purr){S.purr=false;hush(500)}downT=-1});
+cc.addEventListener('contextmenu',e=>e.preventDefault());
+
+// show while the itinerary is on screen; duck while scrolling
+try{new IntersectionObserver(es=>{
+ shown=es[0].isIntersecting;wrap.classList.toggle('show',shown);
+ if(shown&&!seen){seen=true;setTimeout(()=>say('mrow!',1.5),600)}
+},{threshold:0.08}).observe(plan)}catch(e){shown=true;wrap.classList.add('show')}
+let duckT=null;
+addEventListener('scroll',()=>{
+ if(!shown)return;
+ wrap.classList.add('duck');S.ducked=true;
+ clearTimeout(duckT);duckT=setTimeout(()=>{wrap.classList.remove('duck');S.ducked=false},650);
+},{passive:true});
+
+new ResizeObserver(size).observe(wrap);
 size();
 requestAnimationFrame(loop);
 }
