@@ -69,13 +69,22 @@ footer .again{font:12px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;back
 #room{position:relative;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #room canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
 #roomSlot{height:310px;margin:0 calc(-1*max(6vw,20px)) 36px}
-.roomhint{position:absolute;right:10px;top:6px;margin:0;font:11px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;pointer-events:none}
+#room canvas#roomc{position:relative;z-index:1}
+#winbox{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#winbox canvas{display:block;width:100%;height:100%}
+#room #winbox{position:absolute;right:8px;top:26px;width:44%;height:50%;z-index:0}
+.winhint{position:absolute;left:0;right:0;bottom:-20px;margin:0;text-align:center;font:11px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;pointer-events:none}
+#room .winhint{display:none}
+.roomhint{position:absolute;left:10px;top:6px;z-index:2;margin:0;font:11px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;pointer-events:none}
 @media(min-width:1000px){
- #planwrap{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,760px);justify-content:center;gap:28px}
+ #planwrap{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,720px) minmax(220px,300px);justify-content:center;gap:24px}
+ #winSide{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
+ #winSide #winbox{width:100%;height:min(62vh,560px)}
  #roomSide{position:sticky;top:0;height:100vh;height:100svh}
  #roomSlot{display:none}
  #plan{margin:0}
  .roomhint{left:10px;right:auto;top:auto;bottom:6px}
+ #winSide:empty{display:none}
 }
 </style>
 <div id="planwrap"><aside id="roomSide" aria-label="Cat play area"></aside>
@@ -99,6 +108,7 @@ footer .again{font:12px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;back
 <button class="again" id="again">&uarr; watch the bouquet again</button>
 </footer>
 </section>
+<aside id="winSide" aria-label="Window"></aside>
 </div>
 <script>
 {
@@ -988,12 +998,16 @@ function loop(now){
 // ---- interaction ----
 let downAt=-1,holdTimer=null,downPos=null;
 function catHit(x,y){const by=cat.jump?y:L.plats[cat.pl].y;return Math.abs(x-cat.x)<.55*k&&y>by-1.05*k&&y<by+6}
+let winTap=false;
 cv.addEventListener('pointerdown',e=>{
+ const wb=document.getElementById('winbox');winTap=false;
+ if(wb&&room.contains(wb)){const q=wb.getBoundingClientRect();if(e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top&&e.clientY<=q.bottom){winTap=true;downAt=-1;return}}
  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;downPos={x,y};downAt=T;
  if(catHit(x,y)&&!cat.jump)holdTimer=setTimeout(()=>{cat.purr=true;cat.act=cat.act==='sleep'?null:cat.act;say('prrrrrr \u2665',999)},450);
 });
 const release=()=>{
  clearTimeout(holdTimer);
+ if(winTap){winTap=false;const wb=document.getElementById('winbox');if(wb)wb.click();return}
  if(cat.purr){cat.purr=false;bubble&&(bubble.until=T+.6);if(cat.steps[0]&&cat.steps[0].t==='act'&&cat.steps[0].name==='sleep')cat.steps.shift();downAt=-1;return}
  if(downAt<0||!downPos)return;
  const {x,y}=downPos;downAt=-1;
@@ -1023,6 +1037,114 @@ new ResizeObserver(()=>size()).observe(room);
 if(wideMQ.addEventListener)wideMQ.addEventListener('change',()=>size());
 size();
 requestAnimationFrame(loop);
+}
+</script>
+
+<div id="winbox" role="img" aria-label="A window showing the sky outside; tap it to move the time of day forward"><canvas id="winc"></canvas><p class="winhint">tap the window</p></div>
+<script>
+{
+const box=document.getElementById('winbox'),cv=document.getElementById('winc'),g=cv.getContext('2d');
+const side=document.getElementById('winSide'),room=document.getElementById('room');
+const MONO='ui-monospace,Menlo,Consolas,monospace';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,f)=>a+(b-a)*f,rnd=(a,b)=>a+Math.random()*(b-a);
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const mixc=(a,b,f)=>[lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f)];
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+// sky colours through the day: [hour, top, bottom]
+const SKY=[[0,'#0b1433','#1d2a5a'],[4.8,'#1a2050','#3b3f74'],[6,'#6b6aa5','#f2a98f'],[7.2,'#f3b3a4','#fde4c6'],[9,'#82b6e8','#d3e9f8'],
+ [16,'#76ace6','#d6ecf8'],[17.8,'#f39a6b','#fbd78a'],[19,'#7a4f94','#ef9a78'],[20.3,'#1f2557','#4a3f78'],[24,'#0b1433','#1d2a5a']];
+function skyAt(h){for(let i=0;i<SKY.length-1;i++){const a=SKY[i],b=SKY[i+1];if(h>=a[0]&&h<=b[0]){const f=(h-a[0])/(b[0]-a[0]);return [mixc(hex(a[1]),hex(b[1]),f),mixc(hex(a[2]),hex(b[2]),f)]}}return [hex(SKY[0][1]),hex(SKY[0][2])]}
+const nightness=h=>{const d=h<12?h:24-h;return clamp((6.2-d)/1.6,0,1)};   // 1 at night, 0 in the day
+const sunsetness=h=>Math.max(0,1-Math.abs(h-18.2)/1.4,1-Math.abs(h-6.6)/1.2);
+
+let W=0,H=0,dpr=1,fs=10,T=0,offset=0,offsetT=0,clouds=[],stars=[],birds=[],nextBird=3,bldg=[];
+function place(){const t=innerWidth>=1000?side:room;if(t&&box.parentElement!==t)t.appendChild(box)}
+function size(){
+ place();W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;
+ dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
+ fs=clamp(W/26,7,12);
+ stars=Array.from({length:Math.round(W*H/900)},()=>({x:Math.random(),y:Math.random()*.7,p:Math.random()*6,c:Math.random()<.2?'*':'.'}));
+ if(!clouds.length)clouds=Array.from({length:4},(_,i)=>({x:Math.random(),y:rnd(.08,.42),s:rnd(.7,1.15),v:rnd(.006,.016)}));
+ bldg=[];let x=0;while(x<1){const w=rnd(.08,.16),h=rnd(.08,.22);bldg.push({x,w,h,lit:Array.from({length:12},()=>Math.random()<.45)});x+=w+rnd(0,.03)}
+}
+function hourNow(){const d=new Date();return (d.getHours()+d.getMinutes()/60+d.getSeconds()/3600+offset)%24}
+const CLOUD=['   .--.   ','.-(    ).  ','(___.__)__)'];
+function draw(){
+ const h=hourNow(),[top,bot]=skyAt(h),n=nightness(h),ss=sunsetness(h);
+ g.clearRect(0,0,W,H);
+ const fr=Math.max(10,W*.07),ix=fr,iy=fr,iw=W-fr*2,ih=H-fr*2.3;
+ // ---- the view ----
+ g.save();g.beginPath();g.rect(ix,iy,iw,ih);g.clip();
+ const gr=g.createLinearGradient(0,iy,0,iy+ih);gr.addColorStop(0,rgb(top));gr.addColorStop(1,rgb(bot));g.fillStyle=gr;g.fillRect(ix,iy,iw,ih);
+ g.textAlign='center';g.textBaseline='middle';
+ // stars
+ if(n>0){g.font=`bold ${fs*.8}px ${MONO}`;for(const s of stars){const a=n*(.45+.55*Math.sin(T*1.6+s.p));if(a<=0)continue;g.fillStyle=`rgba(255,248,220,${a})`;g.fillText(s.c,ix+s.x*iw,iy+s.y*ih)}}
+ // sun by day, moon by night, moving across the window
+ const dayF=(h-6)/13,ntH=h>=19?h-19:h+5,nightF=ntH/11;
+ if(dayF>=0&&dayF<=1){const sx=ix+lerp(.08,.92,dayF)*iw,sy=iy+ih*(.85-Math.sin(Math.PI*dayF)*.68);
+  const glow=g.createRadialGradient(sx,sy,0,sx,sy,fs*4);glow.addColorStop(0,`rgba(255,236,170,${.55+.3*ss})`);glow.addColorStop(1,'rgba(255,236,170,0)');g.fillStyle=glow;g.fillRect(sx-fs*4,sy-fs*4,fs*8,fs*8);
+  g.font=`bold ${fs*2.2}px ${MONO}`;g.fillStyle=ss>.3?'rgb(255,170,90)':'rgb(255,214,90)';g.fillText('O',sx,sy);
+  g.font=`bold ${fs}px ${MONO}`;for(let i=0;i<8;i++){const a=i/8*Math.PI*2+T*.15;g.fillText(i%2?'.':'*',sx+Math.cos(a)*fs*2.1,sy+Math.sin(a)*fs*2.1)}}
+ if(nightF>=0&&nightF<=1){const mx=ix+lerp(.1,.9,nightF)*iw,my=iy+ih*(.8-Math.sin(Math.PI*nightF)*.62);
+  const glow=g.createRadialGradient(mx,my,0,mx,my,fs*3.5);glow.addColorStop(0,'rgba(230,236,255,.35)');glow.addColorStop(1,'rgba(230,236,255,0)');g.fillStyle=glow;g.fillRect(mx-fs*4,my-fs*4,fs*8,fs*8);
+  g.font=`bold ${fs*2.4}px ${MONO}`;g.fillStyle='rgb(244,240,214)';g.fillText(')',mx,my)}
+ // drifting clouds
+ g.font=`bold ${fs*.95}px ${MONO}`;
+ const cc=mixc(mixc([255,255,255],[255,206,190],ss),[110,118,150],n);
+ for(const c of clouds){c.x+=c.v*(1/60);if(c.x>1.35)c.x=-.35;
+  const cx=ix+c.x*iw,cy=iy+c.y*ih;g.fillStyle=rgb(cc,.85-n*.35);
+  g.save();g.translate(cx,cy);g.scale(c.s,c.s);CLOUD.forEach((row,i)=>g.fillText(row,0,(i-1)*fs*1.05));g.restore()}
+ // birds in the daytime
+ if(n<.5&&T>nextBird){birds.push({x:-.1,y:rnd(.15,.5),v:rnd(.05,.09),p:Math.random()*4});nextBird=T+rnd(5,11)}
+ g.font=`bold ${fs*.9}px ${MONO}`;g.fillStyle='rgba(70,70,90,.75)';
+ for(const b of birds){b.x+=b.v/60;b.p+=.12;g.fillText(Math.floor(b.p)%2?'v':'-',ix+b.x*iw,iy+(b.y+Math.sin(b.p*.3)*.01)*ih)}
+ birds=birds.filter(b=>b.x<1.1);
+ // far hills and a little town, lights on at night
+ const hill=mixc(mixc(bot,[90,120,110],.45),[24,30,60],n*.8);
+ g.fillStyle=rgb(hill);g.beginPath();g.moveTo(ix,iy+ih);
+ for(let x=0;x<=1.001;x+=.02)g.lineTo(ix+x*iw,iy+ih*(.82-.06*Math.sin(x*5.2+.6)-.03*Math.sin(x*13)));g.lineTo(ix+iw,iy+ih);g.fill();
+ const town=mixc(mixc(bot,[70,80,100],.6),[16,20,42],n*.85);
+ g.font=`bold ${fs*.85}px ${MONO}`;
+ for(const b of bldg){const bx=ix+b.x*iw,bw=b.w*iw,bh=b.h*ih,by=iy+ih-bh;g.fillStyle=rgb(town);g.fillRect(bx,by,bw,bh);
+  if(n>.15){let k=0;for(let wy=by+fs*.9;wy<iy+ih-fs*.5;wy+=fs*1.1)for(let wx=bx+fs*.5;wx<bx+bw-fs*.3;wx+=fs*.9){if(b.lit[k++%12]){g.fillStyle=`rgba(255,214,120,${n*(.7+.3*Math.sin(T*.5+k))})`;g.fillText('.',wx,wy)}}}}
+ // glass glare
+ g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=fs*.6;g.beginPath();g.moveTo(ix+iw*.12,iy+ih*.45);g.lineTo(ix+iw*.36,iy+ih*.08);g.stroke();
+ g.lineWidth=fs*.25;g.beginPath();g.moveTo(ix+iw*.22,iy+ih*.5);g.lineTo(ix+iw*.44,iy+ih*.14);g.stroke();
+ g.restore();
+ // ---- frame, panes, curtains, sill (ASCII) ----
+ g.font=`bold ${fs}px ${MONO}`;g.textAlign='left';g.textBaseline='middle';
+ const cw=g.measureText('=').width,wood='rgb(176,134,92)',woodD='rgb(146,106,70)';
+ const hline=(y,col)=>{g.fillStyle=col;for(let x=ix-fr*.6;x<=ix+iw+fr*.6-cw;x+=cw)g.fillText(x<ix-fr*.6+cw?'+':x>ix+iw+fr*.6-cw*2?'+':'=',x,y)};
+ const vline=(x,col)=>{g.fillStyle=col;for(let y=iy;y<=iy+ih;y+=fs*1.02)g.fillText('|',x-cw/2,y)};
+ hline(iy-fr*.45,wood);hline(iy+ih*.5,woodD);hline(iy+ih+fr*.25,wood);
+ vline(ix-fr*.35,wood);vline(ix+iw+fr*.35,wood);vline(ix+iw*.5,woodD);
+ // sill with a little plant
+ const sy=iy+ih+fr*.9;g.fillStyle='rgb(196,170,140)';for(let x=ix-fr*.9;x<=ix+iw+fr*.9-cw;x+=cw)g.fillText('=',x,sy);
+ g.textAlign='center';const px=ix+iw*.82;
+ g.fillStyle='rgb(110,160,96)';g.fillText('\\|/',px,sy-fs*2.1);g.fillStyle='rgb(96,146,84)';g.fillText('\\|/',px,sy-fs*1.2);
+ g.fillStyle='rgb(196,120,90)';g.fillText('(_)',px,sy-fs*.35);
+ // curtains sway a little
+ const sw=Math.sin(T*.8)*fs*.25;
+ for(const side of[-1,1]){
+  const x0=side<0?ix-fr*.2:ix+iw+fr*.2,wid=iw*.1;
+  for(let y=iy-fr*.2,r=0;y<iy+ih+fr*.4;y+=fs*1.02,r++){
+   const f=(y-iy)/ih,tie=Math.exp(-(((f-.62)/.06)**2)),narrow=wid*(1-.55*tie)*(.7+.3*f);
+   for(let k=0;k<narrow/cw;k++){const x=x0-side*(k*cw)+side*0+(side<0?0:0)+sw*f*side;
+    g.fillStyle=(k+r)%3?'rgba(232,170,182,.85)':'rgba(214,140,158,.9)';g.fillText(k===Math.floor(narrow/cw)-1?(side<0?')':'('):(k%2?'(':')'),side<0?x+k*0:x,y)}
+   if(tie>.6){g.fillStyle='rgb(214,170,60)';g.fillText('@',x0-side*narrow*.6,y)}
+  }
+ }
+}
+let last=performance.now(),vis=true;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ if(offsetT>0){const step=Math.min(offsetT,dt*6);offset+=step;offsetT-=step}
+ if(vis&&W)draw();requestAnimationFrame(loop)}
+box.addEventListener('click',e=>{e.stopPropagation();offsetT+=4});
+box.addEventListener('pointerdown',e=>e.stopPropagation());
+try{new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(box)}catch(e){}
+new ResizeObserver(size).observe(box);
+addEventListener('resize',size);
+size();requestAnimationFrame(loop);
 }
 </script>
 
