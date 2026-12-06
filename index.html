@@ -704,7 +704,7 @@ const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f
 function tch(dx,dy){let a=Math.atan2(dy,dx);a=((a%Math.PI)+Math.PI)%Math.PI;return a<Math.PI/8||a>7*Math.PI/8?'-':a<3*Math.PI/8?'\\':a<5*Math.PI/8?'|':'/'}
 const FUR=[70,74,86],FUR_D=[44,47,56],FUR_L=[108,111,123],GOLD=[230,182,44],DARK=[22,22,28],NOSE=[180,118,130],
  SISAL=[200,162,110],SISAL_D=[166,128,84],PLAT=[184,170,154],PLAT_D=[150,136,122],CUSH=[234,180,190],CUSH_D=[206,130,150],PINK=[224,112,138],BALL=[222,92,104],STR=[160,150,140],LASER=[232,40,60];
-const RAMP=' .:-=+*#%@';
+const RAMP=' .:-=+*#%@';const furCh=(q,nz)=>q>.9?':':q>.75?'*':nz<.5?'#':'%';
 
 let W=0,H=0,dpr=1,fs,cw,ch,cols,rows,Zb,Ib,Cr,Cg,Cb,Chs,k=60,wide=false,L=null,SPOTS=[],visible=false,greeted=false,T=0;
 
@@ -808,7 +808,7 @@ function update(dt){
  }else if(cat.pl===0&&!cat.jump&&!cat.purr&&T>(ball.watchAt||0)){
   // she trots over and sits under the yarn you're holding
   ball.watchAt=T+1;const dir=Math.sign(ball.x-cat.x)||cat.f,tx=clamp(ball.x-dir*.5*k,fl.x0+.3*k,fl.x1-.3*k);
-  if(Math.abs(tx-cat.x)>.5*k){cat.act=null;cat.run=false;cat.steps=[{t:'walk',x:tx},{t:'face',f:dir},{t:'act',name:'sit',dur:[1.2,1.2]}]}
+  if(Math.abs(tx-cat.x)>.9*k){ball.watchAt=T+1.8;cat.act=null;cat.run=false;cat.steps=[{t:'walk',x:tx},{t:'face',f:dir},{t:'act',name:'sit',dur:[1.2,1.2]}]}
  }
  if(ball.x<fl.x0+6){ball.x=fl.x0+6;ball.vx=Math.abs(ball.vx)*.6}if(ball.x>fl.x1-6){ball.x=fl.x1-6;ball.vx=-Math.abs(ball.vx)*.6}
  cat.moving=0;
@@ -838,13 +838,22 @@ function update(dt){
    if(s.name==='chase'){
     if(cat.pl!==0){cat.actEnd=T}
     else{
-     const dir=Math.sign(ball.x-cat.x)||cat.f,tx=ball.x-dir*.45*k,dx=tx-cat.x;
-     if(Math.abs(ball.vx)<k*.4&&Math.abs(dx)<3&&!ball.held&&ball.y>=ballFloor()-2){
+     const p0=L.plats[0];
+     if(T<(cat.batCool||0)){}else{
+     if(cat.side===undefined||Math.abs(cat.x-ball.x)>.75*k)cat.side=Math.sign(cat.x-ball.x)||-cat.f;
+     const tx=clamp(ball.x+cat.side*.45*k,p0.x0+.28*k,p0.x1-.28*k),dx=tx-cat.x,dir=-cat.side;
+     const near=Math.abs(dx)<(cat.chasing?.06*k:.2*k);
+     if(near&&cat.chasing){cat.chasing=false}
+     if(!near)cat.chasing=true;
+     if(near){cat.f=dir}
+     const reach=Math.abs(ball.x-(cat.x+cat.f*.45*k))<.22*k&&!ball.held&&ball.y>=ballFloor()-4;
+     if((near&&Math.abs(ball.vx)<k*.4&&!ball.held&&ball.y>=ballFloor()-2)||(reach&&!cat.moving)){cat.chasing=false;
       if(cat.chaseN>0){cat.f=dir;cat.paw=.3;let v=(2.2+Math.random()*1.5)*k*dir;
-       if((ball.x+v*.8)>fl.x1-10||(ball.x+v*.8)<fl.x0+10)v=-v;ball.vx=v;ball.vy=-(80+Math.random()*140);cat.chaseN--}
+       if((ball.x+v*.8)>fl.x1-10||(ball.x+v*.8)<fl.x0+10)v=-v;ball.vx=v;cat.side=undefined;cat.batCool=T+.7;ball.vy=-(80+Math.random()*140);cat.chaseN--}
       else cat.actEnd=Math.min(cat.actEnd,T+1.2);
-     }else if(Math.abs(dx)>=3){cat.f=Math.sign(dx);const mv=Math.min(Math.abs(dx),1.8*k*dt);cat.x+=cat.f*mv;cat.ph+=mv/(.32*k)*Math.PI;cat.moving=1;
+     }else if(!near){const back=Math.sign(dx)!==cat.f&&Math.abs(dx)<.6*k;if(!back)cat.f=Math.sign(dx);const mv=Math.min(Math.abs(dx),(back?.5:1.8)*k*dt);cat.x+=Math.sign(dx)*mv;cat.ph+=mv/(.32*k)*Math.PI*(back?-1:1);cat.moving=1;
       const p=L.plats[0];cat.x=clamp(cat.x,p.x0+.28*k,p.x1-.28*k)}
+     }
     }
    }
    if(T>cat.actEnd){cat.act=null;cat.steps.shift()}
@@ -860,7 +869,8 @@ function update(dt){
 // ---- cat poses (k units, facing right, origin at feet) ----
 function pose(){
  const P={legsF:[],legsB:[],tail:[],eyes:'open'};
- const a=cat.act,mv=cat.moving;
+ if(cat.moving)cat.lastMove=T;
+ const a=cat.act,mv=cat.moving||(T-(cat.lastMove||-9)<.14);
  const tailPts=(f)=>{for(let s=0;s<=1.001;s+=.08)P.tail.push(f(s))};
  const sway=(s,amp,sp)=>Math.sin(T*sp+s*2.5)*amp*s;
  if(cat.jump){
@@ -884,8 +894,8 @@ function pose(){
   P.legsF=[[.10,-.62,.31,-.76+.07*sc],[.10,-.56,.31,-.62-.07*sc]];P.legsB=[[-.04,-.14,-.02,0]];
   tailPts(s=>[-.15-.3*s,-.12+.1*s]);
  }else if(a==='sit'||a==='groom'||a==='play'||a==='pounce'||cat.purr||(a==='chase'&&!mv)||(!mv&&!a)){
-  P.body={x:-.04,y:-.36,rx:.19,ry:.30,rot:.3};P.haunch={x:-.12,y:-.14,rx:.22,ry:.14};P.head={x:.10,y:-.74};
-  P.legsF=[[.08,-.42,.10,0],[.15,-.42,.17,0]];
+  P.body={x:-.02,y:-.30,rx:.21,ry:.27,rot:.18};P.haunch={x:-.10,y:-.13,rx:.25,ry:.14};P.head={x:.07,y:-.64};
+  P.legsF=[[.07,-.34,.09,0],[.14,-.34,.16,0]];
   tailPts(s=>[-.30+.50*s,-.04-.06*Math.sin(Math.PI*s)+Math.sin(T*3)*.03*s*s*s*s]);
   if(a==='groom'){P.head={x:.08,y:-.70};P.eyes='closed';P.legsF[1]=[.15,-.42,.20+.03*Math.sin(T*8),-.70]}
   if(a==='play'){P.head={x:.10,y:-.76};P.look=-.03;if(cat.paw>0)P.legsF[1]=[.15,-.42,.32,-.98]}
@@ -893,7 +903,7 @@ function pose(){
   if(a==='chase'&&cat.paw>0)P.legsF[1]=[.15,-.42,.34,-.06];
  }else{
   const ph=cat.ph;
-  P.body={x:0,y:-.40,rx:.40,ry:.16,rot:0};P.head={x:.40,y:-.60};
+  P.body={x:0,y:-.40,rx:.40,ry:.17,rot:0};P.head={x:.37,y:-.56};
   const leg=(hx,hy,phase)=>[hx,hy,hx+Math.sin(phase)*.12*mv,-Math.max(0,Math.cos(phase))*.06*mv];
   P.legsB=[leg(-.25,-.36,ph),leg(-.20,-.36,ph+Math.PI)];P.legsF=[leg(.23,-.38,ph+Math.PI/2),leg(.18,-.38,ph+3*Math.PI/2)];
   tailPts(s=>[-.38-.18*s+sway(s,.05,2.4),-.46-.32*s+.12*s*s]);
@@ -930,13 +940,13 @@ function drawCat(){
   if(rot){const ox=lx,oy=ly+.4;lx=ox*cr+oy*sr;ly=-ox*sr+oy*cr-.4}
   const nz=hash(Math.round(lx*14)*131+Math.round(ly*14));
   if(inTri(lx,ly,ears[0])||inTri(lx,ly,ears[1])){plot(c,r,.9,FUR_D,'^',4);continue}
-  if(inEll(lx,ly,h)<=1){const q=Math.sqrt(inEll(lx,ly,h));plot(c,r,.45+.35*q+(nz-.5)*.1,ly>hy+.06?FUR_L:mix(FUR,FUR_D,q*.6),null,4);continue}
+  if(inEll(lx,ly,h)<=1){const q=Math.sqrt(inEll(lx,ly,h));plot(c,r,.85,ly>hy+.06?FUR_L:mix(FUR,FUR_D,q*.6),furCh(q,nz),4);continue}
   let lg=false;
   for(const s of P.legsF)if(segD(lx,ly,s)<.06){plot(c,r,.9,FUR_D,tch(f*(s[2]-s[0]),s[3]-s[1]),4);lg=true;break}
   if(lg)continue;
   const bq=inEll(lx,ly,P.body);
-  if(bq<=1){const belly=ly>P.body.y+P.body.ry*.45;plot(c,r,.42+.38*Math.sqrt(bq)+(nz-.5)*.1,belly?FUR_L:mix(FUR,FUR_D,Math.sqrt(bq)*.6),null,3);continue}
-  if(P.haunch&&inEll(lx,ly,P.haunch)<=1){const q=Math.sqrt(inEll(lx,ly,P.haunch));plot(c,r,.45+.35*q,mix(FUR,FUR_D,q*.6),null,3);continue}
+  if(bq<=1){const belly=ly>P.body.y+P.body.ry*.45;plot(c,r,.85,belly?FUR_L:mix(FUR,FUR_D,Math.sqrt(bq)*.6),furCh(Math.sqrt(bq),nz),3);continue}
+  if(P.haunch&&inEll(lx,ly,P.haunch)<=1){const q=Math.sqrt(inEll(lx,ly,P.haunch));plot(c,r,.85,mix(FUR,FUR_D,q*.6),furCh(q,nz),3);continue}
   for(const s of P.legsB)if(segD(lx,ly,s)<.06){plot(c,r,.85,FUR_D,tch(f*(s[2]-s[0]),s[3]-s[1]),2);lg=true;break}
   if(lg)continue;
   for(let i=0;i<P.tail.length-1;i++){const a=P.tail[i],b=P.tail[i+1];if(segD(lx,ly,[a[0],a[1],b[0],b[1]])<.05){plot(c,r,.9,FUR_D,i===P.tail.length-2?'@':'%',2);break}}
