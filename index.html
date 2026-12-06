@@ -702,7 +702,7 @@ const hash=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,f)=>a+(b-a)*f;
 const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f|0];
 function tch(dx,dy){let a=Math.atan2(dy,dx);a=((a%Math.PI)+Math.PI)%Math.PI;return a<Math.PI/8||a>7*Math.PI/8?'-':a<3*Math.PI/8?'\\':a<5*Math.PI/8?'|':'/'}
-const FUR=[132,136,148],FUR_D=[96,100,112],FUR_L=[172,174,182],GOLD=[226,178,40],DARK=[58,58,66],NOSE=[180,118,130],
+const FUR=[98,102,114],FUR_D=[64,67,78],FUR_L=[138,141,152],GOLD=[226,178,40],DARK=[58,58,66],NOSE=[180,118,130],
  SISAL=[200,162,110],SISAL_D=[166,128,84],PLAT=[184,170,154],PLAT_D=[150,136,122],CUSH=[234,180,190],CUSH_D=[206,130,150],PINK=[224,112,138],BALL=[222,92,104],STR=[160,150,140],LASER=[232,40,60];
 const RAMP=' .:-=+*#%@';
 
