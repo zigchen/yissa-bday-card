@@ -704,7 +704,7 @@ const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f
 function tch(dx,dy){let a=Math.atan2(dy,dx);a=((a%Math.PI)+Math.PI)%Math.PI;return a<Math.PI/8||a>7*Math.PI/8?'-':a<3*Math.PI/8?'\\':a<5*Math.PI/8?'|':'/'}
 const FUR=[70,74,86],FUR_D=[44,47,56],FUR_L=[108,111,123],GOLD=[230,182,44],DARK=[22,22,28],NOSE=[180,118,130],
  SISAL=[200,162,110],SISAL_D=[166,128,84],PLAT=[184,170,154],PLAT_D=[150,136,122],CUSH=[234,180,190],CUSH_D=[206,130,150],PINK=[224,112,138],BALL=[222,92,104],STR=[160,150,140],LASER=[232,40,60];
-let catEyes=null,scratchMarks=[];const RAMP=' .:-=+*#%@';const LIGHT=[150,152,162],EAR_IN=[176,140,148],GOLD_D=[186,136,28],PUPIL=[18,16,22];const furCh=(q,nz)=>q>.9?':':q>.75?'*':nz<.5?'#':'%';
+let catEyes=null,scratchMarks=[],winR=null;const RAMP=' .:-=+*#%@';const LIGHT=[150,152,162],EAR_IN=[176,140,148],GOLD_D=[186,136,28],PUPIL=[18,16,22];const furCh=(q,nz)=>q>.9?':':q>.75?'*':nz<.5?'#':'%';
 
 let W=0,H=0,dpr=1,fs,cw,ch,cols,rows,Zb,Ib,Cr,Cg,Cb,Chs,k=60,wide=false,L=null,SPOTS=[],visible=false,greeted=false,T=0;
 
@@ -1116,11 +1116,15 @@ function render(){
   // over the page: a soft cream silhouette; over the window: a faint moonlit glow so she still reads against the sky
   const pIn=new Path2D(),pOut=new Path2D();
   for(let i=0,n=cols*rows;i<n;i++)if(Zb[i]>=2){const x=(i%cols)*cw+cw/2,y=Math.floor(i/cols)*ch+ch/2,inW=x>wx0&&x<wx1&&y>wy0&&y<wy1,P=inW?pIn:pOut,rr=inW?ch*.7:ch*.9;P.moveTo(x+rr,y);P.arc(x,y,rr,0,Math.PI*2)}
-  g.fillStyle='rgba(251,246,236,.9)';g.fill(pOut);g.fillStyle='rgba(236,232,224,.2)';g.fill(pIn)}
+  g.fillStyle='rgba(251,246,236,.9)';g.fill(pOut);g.fillStyle='rgba(120,124,140,.55)';g.fill(pIn);winR=[wx0,wx1,wy0,wy1]}
  for(let i=0,n=cols*rows;i<n;i++){
   if(!Zb[i])continue;let chr=Chs[i];
   if(!chr){let j=Math.floor(Ib[i]*(RAMP.length-1));j=clamp(j,2,RAMP.length-1);chr=RAMP[j]}
-  g.globalAlpha=Math.min(1,.5+.6*Ib[i]);g.fillStyle=`rgb(${Cr[i]},${Cg[i]},${Cb[i]})`;
+  let r=Cr[i],gg=Cg[i],b=Cb[i],al=Math.min(1,.5+.6*Ib[i]);
+  if(winR&&Zb[i]>=2){const x=(i%cols)*cw+cw/2,y=Math.floor(i/cols)*ch+ch/2;
+   // against the dark window, her fur is drawn in light silvery tones so she stands out
+   if(x>winR[0]&&x<winR[1]&&y>winR[2]&&y<winR[3]&&Zb[i]<7){r=r+(214-r)*.6|0;gg=gg+(216-gg)*.6|0;b=b+(226-b)*.6|0;al=1}}
+  g.globalAlpha=al;g.fillStyle=`rgb(${r},${gg},${b})`;
   g.fillText(chr,(i%cols)*cw,Math.floor(i/cols)*ch);
  }
  g.globalAlpha=1;
