@@ -890,7 +890,7 @@ function headCell(c,r,u,v,H2,nz,cV){
  for(const t of inner)if(inTri(p,...t)){plot(c,r,.6,EAR_IN,nz<.5?':':';',5);return true}
  for(const t of ears)if(inTri(p,...t)){plot(c,r,.9,FUR_D,nz<.5?'#':'%',5);return true}
  const hq=ell(u,v,hx,hy,rx,ry);
- if(hq<=1){const mz=side?ell(u,v,hx+.10,hy+.08,.09,.055)<1:ell(u,v,hx,hy+.11,.12,.06)<1,q=Math.sqrt(hq);
+ if(hq<=1){const mz=side?ell(u,v,hx+.12,hy+.08,.10,.065)<1:ell(u,v,hx,hy+.11,.12,.06)<1,q=Math.sqrt(hq);
   plot(c,r,.42+.38*q+(nz-.5)*.1,mz?LIGHT:mix(FUR_L,FUR_D,.25+.6*q),null,5);return true}
  return false;
 }
@@ -907,14 +907,14 @@ function drawCat(){
  if(side){
   // ---- side view: walking, running, jumping ----
   const bob=cat.moving?-Math.abs(Math.sin(cat.ph))*.02:0,cr=crouch?.06:0;
-  const hx=.77,hy=.50+bob+cr;
-  const H2={hx,hy,rx:.20,ry:.17,side:true,happy,closed:T-cat.blinkStart<.15,ER:.05,px:.012,py:0,
-   eyes:[{x:hx-.03,y:hy-.01,r:.042},{x:hx+.08,y:hy-.01,r:.05}],
-   ears:[[{x:hx-.14,y:hy-.06},{x:hx-.12,y:hy-.27+ed},{x:hx-.01,y:hy-.13}],[{x:hx+.01,y:hy-.14},{x:hx+.10,y:hy-.29+ed+cat.tw[1]*.02},{x:hx+.15,y:hy-.05}]]};
+  const hx=.74,hy=.47+bob+cr;
+  const H2={hx,hy,rx:.23,ry:.20,side:true,happy,closed:T-cat.blinkStart<.15,ER:.05,px:.012,py:0,
+   eyes:[{x:hx+.01,y:hy-.015,r:.036},{x:hx+.11,y:hy-.015,r:.042}],
+   ears:[[{x:hx-.17,y:hy-.06},{x:hx-.14,y:hy-.31+ed},{x:hx-.02,y:hy-.15}],[{x:hx+.01,y:hy-.16},{x:hx+.11,y:hy-.33+ed+cat.tw[1]*.02},{x:hx+.18,y:hy-.06}]]};
   H2.inner=H2.ears.map(t=>shrink(...t,.5));
   cat.eyesW={state:happy?'happy':(T-cat.blinkStart<.15?'closed':'open'),pts:H2.eyes.map(e=>({x:x0+(d>0?e.x:1-e.x)*CS,y:y0+e.y*CS,r:e.r*CS})),lx:d*.6,ly:0,
-   nose:{x:x0+(d>0?hx+.15:1-hx-.15)*CS,y:y0+(hy+.045)*CS},mouth:{x:x0+(d>0?hx+.125:1-hx-.125)*CS,y:y0+(hy+.095)*CS},fs:CS*.085};
-  const BY=.73+bob+cr;
+   nose:{x:x0+(d>0?hx+.165:1-hx-.165)*CS,y:y0+(hy+.05)*CS},mouth:{x:x0+(d>0?hx+.125:1-hx-.125)*CS,y:y0+(hy+.105)*CS},fs:CS*.085};
+  const BY=.70+bob+cr;
   const legs=[];const ph=cat.ph;
   const leg=(lx,phase,near)=>{let fx=lx,fy=.97,lift=0;
    if(cat.jump){const up=cat.jump.t<.5;fx=lx+(lx>.5?.16:-.18);fy=up?.86:.92}
@@ -928,19 +928,19 @@ function drawCat(){
    const nz=hash(Math.round(u*30)*131+Math.round(v*30));
    if(headCell(c,r,u,v,H2,nz,cV))continue;
    let done=false;
-   for(const l of legs)if(l.near&&segD(u,v,l.x0,l.y0,l.x1,l.y1)<.04){plot(c,r,.85,FUR_D,tch(d*(l.x1-l.x0),l.y1-l.y0),4);done=true;break}
+   for(const l of legs)if(l.near&&segD(u,v,l.x0,l.y0,l.x1,l.y1)<.055){plot(c,r,.7,mix(FUR_L,FUR_D,.55),nz<.5?'#':'%',4);done=true;break}
    if(done)continue;
    for(const l of legs)if(l.near&&ell(u,v,l.x1+.015,l.y1-.005,.04,.022)<=1){plot(c,r,.5,[150,152,162],':',4);done=true;break}
    if(done)continue;
-   const bq=ell(u,v,.46,BY,.31,.135);
+   const bq=ell(u,v,.45,BY,.32,.165);
    if(bq<=1){const light=ell(u,v,.64,BY+.05,.09,.08)<1||v>BY+.07;const q=Math.sqrt(bq);
     plot(c,r,.4+.4*q+(nz-.5)*.1,light?LIGHT:mix(FUR_L,FUR_D,.3+.6*q),null,3);continue}
-   for(const l of legs)if(!l.near&&segD(u,v,l.x0,l.y0,l.x1,l.y1)<.035){plot(c,r,.75,[110,114,126],tch(d*(l.x1-l.x0),l.y1-l.y0),2);done=true;break}
+   for(const l of legs)if(!l.near&&segD(u,v,l.x0,l.y0,l.x1,l.y1)<.05){plot(c,r,.65,[110,114,126],nz<.5?'#':'%',2);done=true;break}
    if(done)continue;
    for(let i=0;i<tail.length-1;i++)if(segD(u,v,tail[i][0],tail[i][1],tail[i+1][0],tail[i+1][1])<.032){plot(c,r,.9,FUR_D,i>tail.length-3?'@':'%',2);break}
   }
   const wx=s=>x0+(d>0?s:1-s)*CS;
-  for(let k=0;k<2;k++){const a1={x:hx+.13,y:hy+.08+k*.02},b1={x:hx+.30,y:hy+.06+k*.045};
+  for(let k=0;k<2;k++){const a1={x:hx+.17,y:hy+.08+k*.02},b1={x:hx+.36,y:hy+.06+k*.045};
    for(let s=.1;s<=1;s+=.1)plotP(wx(a1.x+(b1.x-a1.x)*s),y0+(a1.y+(b1.y-a1.y)*s)*CS,.5,[150,150,158],'-',4)}
   return {x:bx,y:by};
  }
