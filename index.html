@@ -176,8 +176,8 @@ const BG='#fbf6ec';
 // ---- Message (edit these, or add ?name=Alex to the link) ----
 let NAME='Alyssa';
 try{NAME=(new URLSearchParams(location.search).get('name')||NAME).slice(0,24)}catch(e){}
-const MSG1=NAME?'Happy Birthday,':'Happy Birthday!';
-const MSG2=NAME?NAME+'!':'';
+const MSG1=NAME?NAME+'\u2019s':'Happy';
+const MSG2='21st Birthday';
 
 const RAMP=' .,:;-=+*#%@';
 const hash=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
@@ -246,9 +246,9 @@ function resize(){
 
 function buildText(){
  const fam=fontOK?'"Lonia", cursive':'italic Georgia, serif';
- let size=Math.min(W*0.2,104);
+ let size=Math.min(W*0.2,88);
  tctx.font=`${size}px ${fam}`;
- const w=tctx.measureText(MSG1).width;
+ const w=Math.max(tctx.measureText(MSG1).width,tctx.measureText(MSG2).width*0.82);
  if(w>W*0.86)size*=W*0.86/w;
  const size2=size*0.82;
  const h=Math.ceil(MSG2?size*2.3:size*1.45);
