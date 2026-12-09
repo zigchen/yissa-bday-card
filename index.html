@@ -23,12 +23,66 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;-webkit-u
 #cue pre{margin:3px 0 0;font:bold 12px/1.05 ui-monospace,Menlo,Consolas,monospace;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#env{position:fixed;inset:0;z-index:1000;background:#fbf6ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:opacity 1s ease .2s,visibility 0s linear 1.2s}
+#env.gone{opacity:0;visibility:hidden;pointer-events:none}
+#env .eb{position:relative;width:min(84vw,440px);aspect-ratio:1.6;perspective:1100px;cursor:pointer;transition:transform 1.1s cubic-bezier(.6,0,.3,1)}
+#env .eb:hover{transform:translateY(-3px)}
+#env .ep{position:absolute;inset:0}
+#env .eback{background:#e7c5bb;border-radius:4px;box-shadow:0 18px 40px -18px rgba(120,60,60,.45)}
+#env .eletter{left:6%;right:6%;top:7%;bottom:8%;background:#fffdf7;border-radius:3px;box-shadow:0 1px 4px rgba(120,80,70,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:transform 1s cubic-bezier(.5,0,.2,1)}
+#env .eletter .lt{font:400 min(9vw,46px)/1 "Lonia",cursive;color:#963e54}
+#env .eletter pre{margin:8px 0 0;font:min(2.8vw,13px)/1.1 ui-monospace,Menlo,Consolas,monospace;color:#d9798f}
+#env .efront{z-index:3;background:#f3d9cf;clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);border-radius:4px}
+#env .efront svg{position:absolute;inset:0;width:100%;height:100%}
+#env .eaddr{position:absolute;z-index:4;left:0;right:0;bottom:13%;text-align:center;font:400 min(8vw,40px)/1 "Lonia",cursive;color:#963e54;pointer-events:none}
+#env .estamp{position:absolute;z-index:4;right:5%;bottom:7%;margin:0;font:min(2.3vw,11px)/1.05 ui-monospace,Menlo,Consolas,monospace;color:#c27a86;pointer-events:none}
+#env .eflap{z-index:5;transform-origin:50% 0;transition:transform .8s cubic-bezier(.5,0,.3,1);transform-style:preserve-3d}
+#env .eflap i{position:absolute;inset:0;background:#edcdc2;clip-path:polygon(0 0,100% 0,50% 60%);backface-visibility:hidden}
+#env .eflap i.bk{background:#e2bcb1;transform:rotateX(180deg)}
+#env .eflap svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
+#env .eseal{position:absolute;z-index:6;left:50%;top:60%;width:min(13vw,62px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 38% 35%,#cf5a68,#a83445 70%);box-shadow:0 2px 6px rgba(110,30,40,.4),inset 0 0 0 3px rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;color:#fbe3e3;font:bold min(4.6vw,22px)/1 ui-monospace,Menlo,Consolas,monospace;transition:transform .45s ease,opacity .45s ease}
+#env .ehint{font:13px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;letter-spacing:.04em;animation:bob 1.6s ease-in-out infinite;transition:opacity .4s}
+#env.open .ehint{opacity:0}
+#env.open .eseal{transform:translate(-50%,-50%) scale(1.25);opacity:0}
+#env.open .eflap{transform:rotateX(180deg);transition-delay:.3s}
+#env.flapdown .eflap{z-index:1}
+#env.out .eletter{transform:translateY(-62%)}
+#env.zoom .eb{transform:scale(2.6) translateY(18%)}
+html.envlock,html.envlock body{overflow:hidden}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
+<div id="env" role="dialog" aria-label="A letter for you">
+ <div class="eb" tabindex="0" aria-label="Tap to open the letter">
+  <div class="ep eback"></div>
+  <div class="ep eletter"><div class="lt">Happy Birthday</div><pre>@}-,-'-- &lt;3 --'-,-{@</pre></div>
+  <div class="ep efront"><svg viewBox="0 0 160 100" preserveAspectRatio="none"><path d="M2 2 L80 56 L158 2 M2 98 L64 45 M158 98 L96 45" fill="none" stroke="#c98f86" stroke-width=".7" stroke-dasharray="2 1.6" vector-effect="non-scaling-stroke"/><rect x="1.5" y="1.5" width="157" height="97" fill="none" stroke="#c98f86" stroke-width=".7" stroke-dasharray="2 1.6" vector-effect="non-scaling-stroke"/></svg></div>
+  <div class="eaddr">for Alyssa</div>
+  <pre class="estamp">.-~-~-.
+| @}- |
+| ,-' |
+'-~-~-'</pre>
+  <div class="ep eflap"><i></i><i class="bk"></i><svg viewBox="0 0 160 100" preserveAspectRatio="none"><path d="M2 2 L80 59 L158 2" fill="none" stroke="#c98f86" stroke-width=".7" stroke-dasharray="2 1.6" vector-effect="non-scaling-stroke"/></svg></div>
+  <div class="eseal">&lt;3</div>
+ </div>
+ <p class="ehint">tap to open</p>
+</div>
+<script>
+(()=>{const env=document.getElementById('env'),eb=env.querySelector('.eb');document.documentElement.classList.add('envlock');
+let done=false;
+function open(){if(done)return;done=true;scrollTo(0,0);env.classList.add('open');
+ setTimeout(()=>env.classList.add('flapdown'),720);
+ setTimeout(()=>env.classList.add('out'),1150);
+ setTimeout(()=>{env.classList.add('zoom');try{window.__heroRestart&&window.__heroRestart()}catch(e){}},2300);
+ setTimeout(()=>{env.classList.add('gone');document.documentElement.classList.remove('envlock')},2650);
+ setTimeout(()=>env.remove(),4200)}
+env.addEventListener('click',open);eb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+})();
+</script>
 <section id="hero">
 <canvas id="c" aria-label="Animated ASCII flower bouquet with a birthday message"></canvas>
 <a id="cue" href="#plan"><span class="tip2">tap the birds</span>scroll for your day<pre> | 
@@ -672,6 +726,7 @@ function frame(now){
 }
 
 function restart(){t0=performance.now();petals=[];birds=[];streaks=[];WIND=0;gust=0;ribW=0;ribPh=0;nextGust=4;nextBird=3.5;flies=[];bees=[];drops=[];nextFly=TB+2;nextBee=TB+6;nextDrop=6}
+window.__heroRestart=restart;
 let heroVis=true,lastW=0,lastH=0;
 try{new IntersectionObserver(es=>{heroVis=es[0].isIntersecting}).observe(hero)}catch(e){}
 const ro=new ResizeObserver(()=>{const w=hero.clientWidth,h=hero.clientHeight;if(w!==lastW||Math.abs(h-lastH)>80){lastW=w;lastH=h;resize()}});
