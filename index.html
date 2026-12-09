@@ -48,7 +48,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;-webkit-u
 .tl li::before{content:"";position:absolute;left:calc(7.2em + 17px);top:1.4em;bottom:-.2em;border-left:2px dotted #dcaab2}
 .tl li:last-child::before{display:none}
 .tl time{font:600 15px/1.9 ui-monospace,Menlo,Consolas,monospace;color:#a5586a;text-align:right;white-space:nowrap}
-.tl .stop{position:relative}
+.tl .stop{position:relative;display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 22px}
+.tl .mini{display:inline-block;white-space:pre;font:12px/1.08 ui-monospace,Menlo,Consolas,monospace;color:#b98a5a;user-select:none;margin-top:-.9em}
+.tl .mini i{font-style:normal}
 .tl .stop::before{content:"@";position:absolute;left:-21.5px;top:.1em;font:bold 15px/1.8 ui-monospace,Menlo,Consolas,monospace;color:#d9798f;background:#fbf6ec}
 .tl h3{font:600 25px/1.25 "Cormorant Garamond",Georgia,serif;margin:0;color:#5b3b3e}
 .tl .ico{font:13px ui-monospace,Menlo,Consolas,monospace;color:#c49a5c;margin-left:8px;white-space:pre;font-weight:400}
@@ -95,11 +97,11 @@ footer .again{font:12px ui-monospace,Menlo,Consolas,monospace;color:#b08a80;back
 <h2>Your Birthday</h2>
 <div id="roomSlot"></div>
 <ol class="tl">
- <li><time>Morning</time><div class="stop"><h3>Morning coffee<span class="ico">c[_]</span></h3></div></li>
- <li><time>Midday</time><div class="stop"><h3>Photobooth &amp; shopping<span class="ico">[o]</span></h3></div></li>
- <li><time>Sunset</time><div class="stop"><h3>Sunset mini hike<span class="ico">/\/\</span></h3></div></li>
- <li><time>Evening</time><div class="stop"><h3>Dinner at Ospi<span class="ico">Y Y</span></h3></div></li>
- <li><time>After</time><div class="stop"><h3>Dessert<span class="ico">{iii}</span></h3></div></li>
+ <li><time>Morning</time><div class="stop"><h3>Morning coffee</h3><span class="mini" data-a="coffee" aria-hidden="true"></span></div></li>
+ <li><time>Midday</time><div class="stop"><h3>Photobooth &amp; shopping</h3><span class="mini" data-a="camera" aria-hidden="true"></span></div></li>
+ <li><time>Sunset</time><div class="stop"><h3>Sunset mini hike</h3><span class="mini" data-a="sunset" aria-hidden="true"></span></div></li>
+ <li><time>Evening</time><div class="stop"><h3>Dinner at Ospi</h3><span class="mini" data-a="pasta" aria-hidden="true"></span></div></li>
+ <li><time>After</time><div class="stop"><h3>Dessert</h3><span class="mini" data-a="icecream" aria-hidden="true"></span></div></li>
 </ol>
 <footer>
 <p class="vine" aria-hidden="true">~*~@~*~</p>
@@ -1347,5 +1349,58 @@ setTimeout(()=>dispatchEvent(new Event('resize')),60);
 }
 </script>
 
+<script>
+(()=>{
+const C={steam:'#b9aeb0',cup:'#9a6a4a',cof:'#6b4330',cam:'#6a5560',lens:'#7c8fa8',flash:'#f2c14e',sun:'#f2a65a',sun2:'#e8746a',mtn:'#8a6f7c',mtn2:'#b39aa6',sky:'#e9b8a0',bowl:'#c58a6a',noo:'#e8c46a',sauce:'#c8553d',herb:'#7a9a5a',cone:'#c8955a',sc1:'#f2b8c6',sc2:'#f6e3b4',spr:['#e86a8a','#6aa8e8','#f2c14e','#7ac48a']};
+function mk(w,h){const ch=[],co=[];for(let i=0;i<w*h;i++){ch.push(' ');co.push(null)}
+ return {w,h,put(x,y,c,col){x|=0;y|=0;if(x<0||y<0||x>=w||y>=h)return;ch[y*w+x]=c;co[y*w+x]=col||null},
+  str(x,y,s,col){for(let i=0;i<s.length;i++)if(s[i]!=' ')this.put(x+i,y,s[i],col)},
+  html(){let o='';for(let y=0;y<h;y++){let cur=null,buf='';const flush=()=>{if(!buf)return;const e=buf.replace(/&/g,'&amp;').replace(/</g,'&lt;');o+=cur?`<i style="color:${cur}">${e}</i>`:e;buf=''};
+   for(let x=0;x<w;x++){const c=co[y*w+x];if(c!==cur){flush();cur=c}buf+=ch[y*w+x]}flush();if(y<h-1)o+='\n'}return o}}}
+function steam(g,x0,y0,rows,t,cols){const pat=['(',')','(',')'];for(let r=0;r<rows;r++){for(let k=0;k<cols.length;k++){const ph=t*2.2+k*1.7+r*1.1,off=Math.round(Math.sin(ph)*.9);const life=(t*1.3+k*.6+ (rows-r)*.35)%2;if(life>1.55)continue;g.put(x0+cols[k]+off,y0+r,(Math.sin(ph)>0)?'(':')',C.steam)}}}
+const A={
+ coffee(t){const g=mk(13,7);steam(g,1,0,2,t,[3,5,7]);
+  g.str(1,2,'.-------.',C.cup);
+  g.put(1,3,'|',C.cup);g.str(2,3,Array.from({length:7},(_,i)=>Math.sin(t*2.6+i*1.1)>.2?'~':'-').join(''),C.cof);g.str(9,3,'|__',C.cup);
+  g.str(1,4,'|       |  )',C.cup);g.str(1,5,'|       |_/',C.cup);g.str(1,6,"`-------'",C.cup);return g},
+ camera(t){const g=mk(13,7);const p=t%3.2,f=p<.14?2:p<.32?1:0;
+  if(f==2)g.str(3,0,'\\  |  /',C.flash);else if(f==1)g.str(4,0,'. | .',C.flash);
+  g.str(4,1,'_[',C.cam);g.put(6,1,f?'*':'_',f?C.flash:C.cam);g.str(7,1,']_',C.cam);
+  g.str(1,2,".-'-----'-.",C.cam);g.str(1,3,'|  .---.  |',C.cam);
+  g.str(1,4,'| ( (',C.cam);g.put(6,4,f?'*':(Math.sin(t*1.4)>.7?'o':'O'),f?C.flash:C.lens);g.str(7,4,') ) |',C.cam);
+  g.str(1,5,"|  '---'",C.cam);g.put(10,5,'o',Math.floor(t*1.2)%2?'#e8746a':C.cam);g.put(11,5,'|',C.cam);g.str(1,6,"'---------'",C.cam);
+  if(f==2){g.put(0,1,'*',C.flash);g.put(12,1,'*',C.flash)}return g},
+ sunset(t){const W=17,H=7,g=mk(W,H);
+  const art=['','','        /\\','   /\\  /  \\','  /  \\/    \\  /\\',' /          \\/  \\','~~~~~~~~~~~~~~~~~'];
+  const top=[];for(let x=0;x<W;x++){top[x]=H-1;for(let y=0;y<H;y++)if((art[y][x]||' ')!=' '){top[x]=y;break}}
+  // fill under slopes
+  const under=(x,y)=>{let l=false,r=false;for(let i=x;i>=0;i--)if('/'===(art[y][i]))l=true;else if('\\'===(art[y][i])&&i!==x)break;return y>top[x]};
+  const T=8,p=(t%T)/T,sy=Math.round(p*5.4),sx=13,col=p<.35?C.flash:p<.65?C.sun:C.sun2;
+  const disc=[[' .-. ',-1],['(   )',0],[" `-' ",1]];
+  for(const[sr,dy]of disc){const y=sy+dy;for(let i=0;i<5;i++){const x=sx-2+i;if(sr[i]!==' '&&y>=0&&y<top[x])g.put(x,y,sr[i],col)}}
+  if(p<.4){if(sy-2>=0)g.put(sx,sy-2,'|',C.flash);if(sy-1>=0){g.put(sx-3,sy-1,'\\',C.flash);if(sx+3<W)g.put(sx+3,sy-1,'/',C.flash)}}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=art[y][x];if(c&&c!==' ')g.put(x,y,c,y==H-1?(p>.5?C.sun2:C.mtn2):c=='.'?C.mtn2:C.mtn)}
+  if(p>.72)[[1,0],[6,1],[3,2],[10,0]].forEach(([x,y],i)=>{if(Math.sin(t*3+i*2.1)>-.2)g.put(x,y,i%2?'.':'*',C.flash)});
+  return g},
+ pasta(t){const g=mk(14,6);steam(g,1,0,2,t,[3,6,9]);
+  const top=Array.from({length:9},(_,i)=>Math.sin(t*2.4+i*.9)>0?'~':'-');top[2]='@';top[6]='@';top[4]=Math.floor(t*.8)%2?'*':'~';
+  g.str(3,2,top.join(''),C.noo);g.put(5,2,'@',C.sauce);g.put(9,2,'@',C.sauce);g.put(7,2,top[4],top[4]=='*'?C.herb:C.noo);
+  g.put(1,3,'\\',C.bowl);g.str(2,3,Array.from({length:11},(_,i)=>(i+Math.floor(t*2))%3?'~':'-').join(''),C.sauce);g.put(13,3,'/',C.bowl);
+  g.str(2,4,'\\_________/',C.bowl);g.str(4,5,"`-----'",C.bowl);return g},
+ icecream(t){const g=mk(11,8);
+  g.str(3,0,'.-"""-.',C.sc1);g.str(2,1,'(       )',C.sc1);g.str(2,2,'(       )',C.sc2);g.str(2,3,"`-.....-'",C.sc2);
+  [[4,1],[6,1],[8,1],[5,2],[7,2]].forEach(([x,y],i)=>g.put(x,y,"',`."[(i+Math.floor(t*1.6))%4],C.spr[(i+Math.floor(t*2.2))%4]));
+  g.str(3,4,'\\/\\/\\/\\',C.cone);g.str(4,5,'\\/\\/\\',C.cone);g.str(5,6,'\\/\\',C.cone);g.put(6,7,'v',C.cone);
+  const d=(t*.9)%3;if(d<1.8){const y=4+Math.floor(d*2);if(y<8)g.put(2,y,y==4?'|':"'",C.sc2)}
+  return g}
+};
+const els=[...document.querySelectorAll('.tl .mini')];const vis=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target)));els.forEach(e=>io.observe(e));
+const t0=performance.now();
+function tick(){const t=(performance.now()-t0)/1000;for(const e of vis){const f=A[e.dataset.a];if(f)e.innerHTML=f(t+els.indexOf(e)*.9).html()}}
+els.forEach(e=>{const f=A[e.dataset.a];if(f)e.innerHTML=f(0).html()});
+setInterval(tick,110);
+})();
+</script>
 </body>
 </html>
